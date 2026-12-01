@@ -7,6 +7,7 @@
 - EF Core with SQLite: relational constraints, transactions, migrations and easy local setup. SQLite write concurrency is limited; appropriate for a small demo.
 - ASP.NET Core Identity password hashing/user management and JWT bearer authentication: avoid custom password storage; shared issuer/audience/signing configuration, short-lived tokens, no real secrets in Git. Use in-memory token storage on the frontend for MVP.
 - Angular + TypeScript + Angular CLI: structured component-based SPA with built-in dependency injection, routing, reactive forms and HttpClient. Use standalone components, feature-based organization, services and local signals where useful; no NgRx required.
+- Tailwind CSS: utility-first styling for simple responsive layouts, reducing custom CSS and avoiding a UI component library. Trade-off: long utility lists can reduce template readability; prefer semantic markup and small custom CSS rules when clearer.
 - xUnit, test doubles and SQLite relational tests: isolate business rules and controller behavior, verify persistence against actual database semantics. Add focused HTTP integration tests for authorization and approval concurrency.
 - OpenAPI: discoverable HTTP contracts and convenient demonstration.
 
