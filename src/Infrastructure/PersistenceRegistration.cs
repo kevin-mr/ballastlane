@@ -1,3 +1,5 @@
+using Infrastructure.Authentication;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -18,7 +20,7 @@ public static class PersistenceRegistration
                 "Database:Path must be an absolute SQLite file path.")
             .ValidateOnStart();
 
-        return services.AddDbContext<LeaveDbContext>((provider, options) =>
+        services.AddDbContext<LeaveDbContext>((provider, options) =>
         {
             var database = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
             var connection = new SqliteConnectionStringBuilder
@@ -29,6 +31,18 @@ public static class PersistenceRegistration
 
             options.UseSqlite(connection.ToString());
         });
+
+        services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                // The email also serves as the unique Identity username.
+                options.User.AllowedUserNameCharacters = string.Empty;
+                options.Password.RequiredLength = 8;
+            })
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<LeaveDbContext>();
+
+        return services;
     }
 
     private sealed class DatabaseOptions

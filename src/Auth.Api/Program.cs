@@ -1,14 +1,18 @@
 using Infrastructure;
+using Infrastructure.Authentication;
 
 namespace Auth.Api;
 
 public sealed class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
-        var builder = WebApplication.CreateBuilder(args);
+        var seedManager = args is ["--seed-manager"];
+        var builder = WebApplication.CreateBuilder(seedManager ? [] : args);
         builder.Services.AddControllers();
         builder.Services.AddLeavePersistence(builder.Configuration);
+        builder.Services.AddIdentityUseCases();
+        builder.Services.AddLeaveBearerAuthentication(builder.Configuration);
 
         if (builder.Environment.IsDevelopment())
         {
@@ -22,12 +26,30 @@ public sealed class Program
 
         var app = builder.Build();
 
+        if (seedManager)
+        {
+            await using var seedApp = app;
+            var email = seedApp.Configuration["SeedManager:Email"];
+            var password = seedApp.Configuration["SeedManager:Password"];
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            {
+                throw new InvalidOperationException("Set SeedManager:Email and SeedManager:Password before seeding.");
+            }
+
+            await using var scope = seedApp.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ManagerSeeder>().SeedAsync(email, password);
+            Console.WriteLine("Manager setup completed.");
+            return;
+        }
+
         if (app.Environment.IsDevelopment())
         {
             app.UseCors();
         }
 
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapControllers();
-        app.Run();
+        await app.RunAsync();
     }
 }

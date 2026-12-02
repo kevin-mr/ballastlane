@@ -51,3 +51,34 @@ Codex created the solution and project references, two MVC hosts, the shared EF 
 | `dotnet sln list`, `git diff --check`, and file audit | The solution lists all seven projects. The whitespace checks passed for the tracked diff and 38 new files. The reviewed tracked and pending file paths contained no symlinks or generated build outputs. |
 
 S0 covers the foundation. The first migration, Identity and JWT behavior, leave rules, and approval concurrency are scheduled for later slices. Human implementation review is pending. No commit was created.
+
+## S1 Authentication · December 2, 2026
+
+The user requested a plan for FR-01, FR-08, and BR-01/02, approved it, and asked Codex to “document actual AI contributions, issues, corrections and verification results.” The user reserved implementation acceptance and the commit for their review.
+
+Codex wrote HTTP and SQLite tests before implementing authentication. It added the application authentication use case, Identity persistence and the first migration, an explicit manager seed command, MVC auth endpoints, shared bearer validation, and Angular registration, sign-in, guarded profile, and logout. The README records one local setup path for both hosts.
+
+Registration takes only name, email, and password. The application supplies 20 days and Identity creates the user and Employee membership in one SQLite transaction. A unique normalized username backs duplicate protection because the email also serves as the username. The rollback test forces a role insert to fail and checks that the user row is absent. The manager seeder rejects an existing employee email and preserves an existing manager's password on repeat runs.
+
+Both hosts validate the same JWT issuer, audience, key, algorithm, and expiry. Login responses prevent caching, and Angular keeps the token in memory and compares parsed origins before attaching it. Tests use synthetic accounts, temporary SQLite databases, and generated signing keys. A manager-only test controller exercises authorization in Leave.Api before S2 introduces product endpoints.
+
+### Issues and corrections
+
+- The first three tests ran against S0 and failed. Registration and public info returned 404, and the Leave.Api test endpoint raised a missing challenge-scheme error.
+- The first NuGet restore reported NU1510 for the S0 options configuration package after Codex added the ASP.NET Core framework reference. Codex removed the redundant explicit dependency and restored again.
+- The first backend build and migration generation succeeded with a nullable warning. Identity's username validator is disabled when the allowed-characters string is empty because the username is the validated email. Codex replaced the null setting with an empty string. The final build reported zero warnings.
+- During review Codex added a no-store header for login and profile responses and simplified the Angular session to an in-memory field. Backend and browser checks ran again after those edits.
+
+### Executed verification
+
+| Check | Observed result |
+| --- | --- |
+| `dotnet test tests/Api.Tests --no-restore --filter FullyQualifiedName~AuthenticationTests` against S0 | Three expected failures before implementation. |
+| `dotnet restore --disable-parallel` and `dotnet tool restore` | Restored the seven projects and the pinned EF CLI 10.0.15. The retry after removing the duplicate reference completed without the NU1510 warning. |
+| `dotnet build --no-restore` and `dotnet test --no-build` | Zero build warnings and errors. All 16 xUnit cases passed with zero skips. These included employee-only registration, password hashing, duplicate email handling, rollback, manager seeding and sign-in, public access, protected profile, role-based 403, and invalid JWT variants across both hosts. |
+| `dotnet ef migrations has-pending-model-changes`, two `dotnet ef database update` runs and two `--seed-manager` runs | No pending model changes. The initial migration applied to fresh temporary SQLite. The second update applied nothing. Manager setup succeeded twice, and SQLite listed the Employee and Manager roles. |
+| `npm run build -- --configuration production` | Angular production build passed. |
+| Both loopback APIs, `npm start`, and headless Opera | The browser registered an employee, rejected a wrong password, loaded employee and manager profiles, and returned to sign-in after logout and refresh. Network inspection confirmed the bearer header on both configured API origins. The unrelated loopback server received no authorization header. No uncaught page exceptions were observed. |
+| `git diff --check` and file audit | Whitespace and file checks passed. No symlinks, SQLite files, generated build artifacts, or runtime credentials were found among the reviewed project files. Git ignores the local env file and database. |
+
+Product leave endpoints and balance display belong to S2. Human implementation review is pending. No commit was created.

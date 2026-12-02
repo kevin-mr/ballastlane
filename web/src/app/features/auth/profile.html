@@ -1,0 +1,24 @@
+<section class="mt-8 max-w-md">
+  <h2 class="text-xl font-semibold">Your profile</h2>
+  @if (profile(); as user) {
+    <dl class="mt-4 space-y-2">
+      <div>
+        <dt class="font-semibold">Name</dt>
+        <dd>{{ user.name }}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Email</dt>
+        <dd>{{ user.email }}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Role</dt>
+        <dd>{{ user.role }}</dd>
+      </div>
+    </dl>
+  } @else if (error()) {
+    <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
+  } @else {
+    <p class="mt-4" role="status">Loading profile…</p>
+  }
+  <button class="mt-4 rounded border border-slate-400 px-4 py-2" type="button" (click)="logout()">Sign out</button>
+</section>

@@ -1,0 +1,33 @@
+<section class="mt-8 max-w-md">
+  <h2 class="text-xl font-semibold">Sign in</h2>
+  <form class="mt-4 space-y-4" [formGroup]="form" (ngSubmit)="submit()">
+    <div>
+      <label class="block" for="email">Email</label>
+      <input class="w-full rounded border border-slate-400 p-2" id="email" type="email"
+             autocomplete="email" formControlName="email" required
+             aria-describedby="email-error" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid">
+      <p id="email-error" class="text-sm text-red-700">
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          Enter a valid email address.
+        }
+      </p>
+    </div>
+    <div>
+      <label class="block" for="password">Password</label>
+      <input class="w-full rounded border border-slate-400 p-2" id="password" type="password"
+             autocomplete="current-password" formControlName="password" required
+             aria-describedby="password-error" [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid">
+      <p id="password-error" class="text-sm text-red-700">
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          Enter your password.
+        }
+      </p>
+    </div>
+    @if (error()) {
+      <p class="text-sm text-red-700" role="alert">{{ error() }}</p>
+    }
+    <button class="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-60"
+            type="submit" [disabled]="submitting()">Sign in</button>
+  </form>
+  <a class="mt-4 inline-block text-blue-700 underline" routerLink="/register">Create an employee account</a>
+</section>

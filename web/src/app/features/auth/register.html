@@ -1,0 +1,42 @@
+<section class="mt-8 max-w-md">
+  <h2 class="text-xl font-semibold">Create an employee account</h2>
+  <form class="mt-4 space-y-4" [formGroup]="form" (ngSubmit)="submit()">
+    <div>
+      <label class="block" for="name">Name</label>
+      <input class="w-full rounded border border-slate-400 p-2" id="name" autocomplete="name"
+             formControlName="name" required maxlength="100" aria-describedby="name-error"
+             [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid">
+      <p id="name-error" class="text-sm text-red-700">
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          Enter your name.
+        }
+      </p>
+    </div>
+    <div>
+      <label class="block" for="email">Email</label>
+      <input class="w-full rounded border border-slate-400 p-2" id="email" type="email"
+             autocomplete="email" formControlName="email" required
+             aria-describedby="email-error" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid">
+      <p id="email-error" class="text-sm text-red-700">
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          Enter a valid email address.
+        }
+      </p>
+    </div>
+    <div>
+      <label class="block" for="password">Password</label>
+      <input class="w-full rounded border border-slate-400 p-2" id="password" type="password"
+             autocomplete="new-password" formControlName="password" required maxlength="128"
+             aria-describedby="password-help" [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid">
+      <p id="password-help" class="text-sm text-slate-700">
+        Use at least 8 characters, with uppercase and lowercase letters, a number, and a symbol.
+      </p>
+    </div>
+    @if (error()) {
+      <p class="text-sm text-red-700" role="alert">{{ error() }}</p>
+    }
+    <button class="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-60"
+            type="submit" [disabled]="submitting()">Create account</button>
+  </form>
+  <a class="mt-4 inline-block text-blue-700 underline" routerLink="/login">Back to sign in</a>
+</section>

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -77,7 +78,10 @@ public sealed class HostSmokeTests
             {
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["Database:Path"] = databasePath
+                    ["Database:Path"] = databasePath,
+                    ["Jwt:Issuer"] = "Test.Auth",
+                    ["Jwt:Audience"] = "Test.Api",
+                    ["Jwt:SigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
                 });
             });
         });
