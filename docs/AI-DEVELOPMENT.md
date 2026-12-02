@@ -132,3 +132,30 @@ Codex added a shared domain validation path and reused the SQLite balance and ov
 | `git diff --check` and file audit | Whitespace checks passed. The reviewed tracked and pending files included no symlinks, database files, or generated build artifacts. |
 
 The status-change race used a SQLite test statement. Manager decision endpoints and atomic approval deductions belong to S4. Human implementation review is pending. No commit was created.
+
+## S4 Manager review and decisions · December 2, 2026
+
+The user committed S3 as `808829a` and approved S4 for FR-06/07 and BR-07–10. Codex proposed reusing the request version and SQLite write transaction for both decisions. The user reserved implementation acceptance, the commit, and S5 for review.
+
+Codex added manager list and detail access, versioned approval and rejection endpoints, reviewer metadata, and the Angular review workflow. Employee reads remain owner-scoped. Approval locks the write before reading the pending request, conditionally deducts the allowance, and saves the request decision and new version in the same transaction. Rejection saves the decision without deducting days. The manager ID comes from the authenticated principal.
+
+### Issues and corrections
+
+- Three HTTP tests failed against S3. Manager review returned `403`, and calls to the future decision routes returned `404`.
+- The first S4 test run found that EF could not translate the manager sort and detail filter after constructing the review record. Codex moved filtering and ordering ahead of the projection. All affected integration tests passed on rerun.
+- Review identified that a stale Identity user snapshot could overwrite the deducted allowance. Codex made the deduction update the Identity concurrency stamp in the same statement. A test loaded an employee in Auth.Api, approved leave through Leave.Api, then verified that the old Identity update was rejected and the reduced balance remained.
+- EF generated a SQLite table rebuild for the new reviewer foreign key. The first migration run completed with a warning that disabling foreign keys ran outside a transaction. Codex changed the uncommitted migration to add the nullable reviewer column and its foreign key together. The corrected upgrade, rollback, and reapply completed without that warning on a populated temporary S3 database.
+
+### Executed verification
+
+| Check | Observed result |
+| --- | --- |
+| Filtered xUnit run against S3 | Three expected failures before implementation. |
+| `dotnet build --no-restore` and `dotnet test --no-build` | Zero build warnings and errors. All 64 tests passed with zero skips. Tests cover role and ownership checks, reviewer metadata, stale versions, immutable final decisions, and rejection keeping the allowance. |
+| SQLite concurrency and rollback tests | Duplicate approval deducted once. The 15-day and 10-day approvals against 20 days left exactly one approved request and one pending request. Approval racing withdrawal produced one winner with the matching balance. A SQLite trigger failed the decision write after observing the deducted balance, and both changes rolled back. |
+| `dotnet ef database update` for S3 and S4, plus `dotnet ef migrations has-pending-model-changes` | Upgrading, rolling back, and reapplying `20261202211029_AddLeaveReview` preserved the existing request and its version. SQLite confirmed the reviewer foreign key and reported no foreign-key violations. EF reported no pending model changes. |
+| `npm run build -- --configuration production` | Angular production build passed. |
+| Both APIs, Angular, and headless Opera on verified unused loopback ports | At a 390px viewport the manager saw multiple employees, handled a stale approval by reloading, approved a 12-day request, saw the insufficient-balance message for a 10-day request, and rejected it. The employee saw both final statuses and eight remaining days. SQLite confirmed both decisions and the balance in the temporary database. |
+| `git diff --check` and file audit | Whitespace checks passed. The reviewed files included no symlinks, SQLite databases, or generated build outputs. The browser verification used temporary configuration and data. |
+
+Delivery seeding and the clean-clone delivery walkthrough belong to S5. Human implementation review is pending. No commit was created.

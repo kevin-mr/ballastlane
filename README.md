@@ -1,6 +1,6 @@
 # Employee Leave Management
 
-The application provides two controller-based .NET API hosts, shared EF Core SQLite persistence, and Angular employee registration, sign-in, and leave requests.
+The application provides two controller-based .NET API hosts, shared EF Core SQLite persistence, and Angular workflows for employee leave requests and manager decisions.
 
 ## Local development
 
@@ -75,3 +75,9 @@ The API returns `400` for invalid dates or reasons, `404` for a missing request 
 Open a pending request and choose **Edit** to change its dates or reason, or **Withdraw** to remove it after confirmation. Both actions leave the balance unchanged. If another session changes the request, use **Reload request** to see the latest version.
 
 For direct API calls, use the `version` returned by the leave detail endpoint as the `?version=<version>` query parameter to both `PUT` and `DELETE /api/leave-requests/{id}`. A successful edit returns the updated request with its new version, and withdrawal returns `204`.
+
+## Try the manager workflow
+
+Sign in with the manager account created during setup and choose **Review leave requests**. The list shows requests across employees, with pending requests first. Open a pending request and confirm an approval or rejection. Approval deducts the request's business days from the employee's current balance. If the balance is too low, the request stays pending. Rejection leaves the balance unchanged.
+
+The manager API uses `POST /api/leave-requests/{id}/approve?version=<version>` and `POST /api/leave-requests/{id}/reject?version=<version>`. Both return the updated request on success. If the request changed after it was opened, reload it to get the current version.

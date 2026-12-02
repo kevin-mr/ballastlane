@@ -40,6 +40,25 @@ public sealed class LeaveRequestTests
         Assert.Throws<ArgumentException>(() => Create("2026-01-09", "2026-01-09", "  "));
     }
 
+    [Theory]
+    [InlineData(LeaveDecision.Approve, LeaveStatus.Approved)]
+    [InlineData(LeaveDecision.Reject, LeaveStatus.Rejected)]
+    public void RecordsOneFinalDecision(LeaveDecision decision, LeaveStatus expected)
+    {
+        var request = Create("2026-01-09", "2026-01-12", "Leave");
+        var reviewedAt = Now.AddHours(1);
+
+        request.Decide(decision, "manager", reviewedAt);
+
+        Assert.Equal(expected, request.Status);
+        Assert.Equal("manager", request.ReviewerId);
+        Assert.Equal(reviewedAt, request.ReviewedAt);
+        Assert.Equal(2, request.Version);
+        Assert.Throws<InvalidOperationException>(() => request.Decide(decision, "another manager", reviewedAt));
+        Assert.Equal("manager", request.ReviewerId);
+        Assert.Equal(2, request.Version);
+    }
+
     private static LeaveRequest Create(string start, string end, string reason)
         => LeaveRequest.Create("employee", DateOnly.Parse(start, CultureInfo.InvariantCulture),
             DateOnly.Parse(end, CultureInfo.InvariantCulture), reason, new DateOnly(2026, 1, 9), Now);

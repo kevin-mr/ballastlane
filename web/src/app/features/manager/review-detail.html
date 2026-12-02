@@ -1,0 +1,65 @@
+<section class="mt-8">
+  <a class="text-blue-700 underline" routerLink="/manager/leave-requests">Back to review list</a>
+  <h2 class="mt-4 text-xl font-semibold">Review leave request</h2>
+
+  @if (request(); as item) {
+    <dl class="mt-4 space-y-3">
+      <div>
+        <dt class="font-semibold">Employee</dt>
+        <dd>{{ item.employeeName }} ({{ item.employeeEmail }})</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Dates</dt>
+        <dd>{{ item.startDate }} to {{ item.endDate }}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Business days</dt>
+        <dd>{{ item.businessDays }}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Status</dt>
+        <dd>{{ item.status }}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Reason</dt>
+        <dd class="whitespace-pre-wrap break-words">{{ item.reason }}</dd>
+      </div>
+      @if (item.reviewedAt) {
+        <div>
+          <dt class="font-semibold">Reviewed at</dt>
+          <dd>{{ item.reviewedAt | date:'medium':'UTC' }} UTC</dd>
+        </div>
+      }
+    </dl>
+    @if (notice()) {
+      <p class="mt-4" role="status">{{ notice() }}</p>
+    }
+    @if (reloadRequired()) {
+      <button class="mt-4 rounded border border-slate-400 px-4 py-2" type="button" (click)="load()">
+        Reload request
+      </button>
+    } @else if (item.status === 'Pending') {
+      <div class="mt-5 flex flex-wrap gap-2">
+        @if (decision(); as choice) {
+          <button class="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-60"
+                  type="button" [disabled]="saving()" (click)="submit(item, choice)">
+            {{ choice === 'approve' ? 'Confirm approval' : 'Confirm rejection' }}
+          </button>
+          <button class="rounded border border-slate-400 px-4 py-2"
+                  type="button" [disabled]="saving()" (click)="decision.set(null)">Cancel</button>
+        } @else {
+          <button class="rounded bg-blue-700 px-4 py-2 text-white" type="button"
+                  (click)="decision.set('approve')">Approve</button>
+          <button class="rounded border border-red-700 px-4 py-2 text-red-700" type="button"
+                  (click)="decision.set('reject')">Reject</button>
+        }
+      </div>
+    }
+  } @else if (!error()) {
+    <p class="mt-4" role="status">Loading leave request…</p>
+  }
+
+  @if (error()) {
+    <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
+  }
+</section>

@@ -13,6 +13,8 @@ public sealed class LeaveRequest
     public string Reason { get; private set; } = string.Empty;
     public LeaveStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    public string? ReviewerId { get; private set; }
+    public DateTimeOffset? ReviewedAt { get; private set; }
     public int Version { get; private set; } = 1;
     public int BusinessDays => LeaveDetails.CountBusinessDays(StartDate, EndDate);
 
@@ -43,6 +45,24 @@ public sealed class LeaveRequest
         StartDate = details.StartDate;
         EndDate = details.EndDate;
         Reason = details.Reason;
+        Version++;
+    }
+
+    public void Decide(LeaveDecision decision, string reviewerId, DateTimeOffset reviewedAt)
+    {
+        if (Status != LeaveStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending leave request can be decided.");
+        }
+
+        Status = decision switch
+        {
+            LeaveDecision.Approve => LeaveStatus.Approved,
+            LeaveDecision.Reject => LeaveStatus.Rejected,
+            _ => throw new ArgumentOutOfRangeException(nameof(decision))
+        };
+        ReviewerId = reviewerId;
+        ReviewedAt = reviewedAt;
         Version++;
     }
 }

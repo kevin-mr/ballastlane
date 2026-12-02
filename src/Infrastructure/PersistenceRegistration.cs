@@ -45,6 +45,7 @@ public static class PersistenceRegistration
             .AddEntityFrameworkStores<LeaveDbContext>();
 
         services.AddScoped<ILeaveRequests, SqliteLeaveRequests>();
+        services.AddScoped<ILeaveReviews, SqliteLeaveRequests>();
         return services;
     }
 

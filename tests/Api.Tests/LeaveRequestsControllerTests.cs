@@ -13,8 +13,10 @@ public sealed class LeaveRequestsControllerTests
     [Fact]
     public async Task CreateReportsWriteContentionAsARetryableConflict()
     {
-        var service = new LeaveRequestService(new BusyLeaveRequests(), new FixedClock(), TimeZoneInfo.Utc);
-        var controller = new LeaveRequestsController(service)
+        var store = new BusyLeaveRequests();
+        var clock = new FixedClock();
+        var service = new LeaveRequestService(store, clock, TimeZoneInfo.Utc);
+        var controller = new LeaveRequestsController(service, new LeaveReviewService(store, clock))
         {
             ControllerContext = new ControllerContext
             {
@@ -39,7 +41,7 @@ public sealed class LeaveRequestsControllerTests
         public override DateTimeOffset GetUtcNow() => new(2026, 1, 9, 12, 0, 0, TimeSpan.Zero);
     }
 
-    private sealed class BusyLeaveRequests : ILeaveRequests
+    private sealed class BusyLeaveRequests : ILeaveRequests, ILeaveReviews
     {
         public Task<LeaveWriteStatus> TryCreateAsync(LeaveRequest request, CancellationToken cancellationToken)
             => Task.FromResult(LeaveWriteStatus.WriteContention);
@@ -59,6 +61,16 @@ public sealed class LeaveRequestsControllerTests
             => throw new NotSupportedException();
 
         public Task<LeaveRequest?> FindAsync(string employeeId, Guid requestId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<LeaveReview>> ListForReviewAsync(CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<LeaveReview?> FindForReviewAsync(Guid requestId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<LeaveDecisionResult> TryDecideAsync(Guid requestId, int version, LeaveDecision decision,
+            string reviewerId, DateTimeOffset reviewedAt, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 }

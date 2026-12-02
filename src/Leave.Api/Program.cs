@@ -17,6 +17,7 @@ public sealed class Program
             builder.Configuration["Leave:BusinessTimeZone"]
             ?? throw new InvalidOperationException("Leave:BusinessTimeZone is required.")));
         builder.Services.AddScoped<LeaveRequestService>();
+        builder.Services.AddScoped<LeaveReviewService>();
 
         if (builder.Environment.IsDevelopment())
         {

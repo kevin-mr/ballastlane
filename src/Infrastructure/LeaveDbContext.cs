@@ -24,5 +24,9 @@ public sealed class LeaveDbContext(DbContextOptions<LeaveDbContext> options)
             .WithMany()
             .HasForeignKey(item => item.EmployeeId)
             .OnDelete(DeleteBehavior.Restrict);
+        request.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(item => item.ReviewerId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

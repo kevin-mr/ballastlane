@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Api.Tests;
 
-public sealed class LeaveRequestTests : IAsyncLifetime
+public sealed partial class LeaveRequestTests : IAsyncLifetime
 {
     private const string Password = "Demo-only-Leave42!";
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("leave-requests-");

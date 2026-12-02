@@ -13,6 +13,9 @@ export interface LeaveRequest extends CreateLeaveRequest {
   version: number;
   businessDays: number;
   status: 'Pending' | 'Approved' | 'Rejected';
+  reviewedAt: string | null;
+  employeeName: string | null;
+  employeeEmail: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -45,5 +48,13 @@ export class LeaveApi {
     return this.http.delete<void>(this.baseUrl + '/leave-requests/' + encodeURIComponent(id), {
       params: { version },
     });
+  }
+
+  decide(id: string, version: number, decision: 'approve' | 'reject') {
+    return this.http.post<LeaveRequest>(
+      this.baseUrl + '/leave-requests/' + encodeURIComponent(id) + '/' + decision,
+      null,
+      { params: { version } },
+    );
   }
 }

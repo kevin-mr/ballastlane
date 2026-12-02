@@ -8,73 +8,114 @@ using Microsoft.AspNetCore.Mvc;
 namespace Leave.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = UserRoles.Employee)]
 [Route("api/leave-requests")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class LeaveRequestsController(LeaveRequestService requests) : ControllerBase
+public sealed class LeaveRequestsController(LeaveRequestService requests, LeaveReviewService reviews) : ControllerBase
 {
-    private string EmployeeId => User.Identity!.Name!;
+    private string UserId => User.Identity!.Name!;
 
+    [Authorize(Roles = UserRoles.Employee)]
     [HttpGet("/api/leave-balance")]
     public async Task<ActionResult<LeaveBalanceResponse>> Balance(CancellationToken cancellationToken)
     {
-        var balance = await requests.GetBalanceAsync(EmployeeId, cancellationToken);
+        var balance = await requests.GetBalanceAsync(UserId, cancellationToken);
         return balance is null ? NotFound() : Ok(new LeaveBalanceResponse(balance.Value));
     }
 
+    [Authorize(Roles = UserRoles.Employee + "," + UserRoles.Manager)]
     [HttpGet]
     public async Task<ActionResult<LeaveRequestResponse[]>> List(CancellationToken cancellationToken)
     {
-        var items = await requests.ListAsync(EmployeeId, cancellationToken);
+        if (User.IsInRole(UserRoles.Manager))
+        {
+            var reviewsForManager = await reviews.ListAsync(cancellationToken);
+            return Ok(reviewsForManager.Select(ToManagerResponse).ToArray());
+        }
+
+        var items = await requests.ListAsync(UserId, cancellationToken);
         return Ok(items.Select(ToResponse).ToArray());
     }
 
+    [Authorize(Roles = UserRoles.Employee + "," + UserRoles.Manager)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<LeaveRequestResponse>> Detail(Guid id, CancellationToken cancellationToken)
     {
-        var item = await requests.FindAsync(EmployeeId, id, cancellationToken);
+        if (User.IsInRole(UserRoles.Manager))
+        {
+            var review = await reviews.FindAsync(id, cancellationToken);
+            return review is null ? NotFound() : Ok(ToManagerResponse(review));
+        }
+
+        var item = await requests.FindAsync(UserId, id, cancellationToken);
         return item is null ? NotFound() : Ok(ToResponse(item));
     }
 
+    [Authorize(Roles = UserRoles.Employee)]
     [HttpPost]
     public async Task<ActionResult<LeaveRequestResponse>> Create(
         LeaveRequestInput request, CancellationToken cancellationToken)
     {
         var result = await requests.CreateAsync(
-            EmployeeId, request.StartDate!.Value, request.EndDate!.Value, request.Reason, cancellationToken);
+            UserId, request.StartDate!.Value, request.EndDate!.Value, request.Reason, cancellationToken);
 
         if (result.Status != LeaveWriteStatus.Success)
         {
-            return Failure(result);
+            return Failure(result.Status, result.Error);
         }
 
         var item = ToResponse(result.Request!);
         return CreatedAtAction(nameof(Detail), new { id = item.Id }, item);
     }
 
+    [Authorize(Roles = UserRoles.Employee)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<LeaveRequestResponse>> Edit(
         Guid id, [FromQuery, Required, Range(1, int.MaxValue)] int? version,
         LeaveRequestInput request, CancellationToken cancellationToken)
     {
-        var result = await requests.EditAsync(EmployeeId, id, version!.Value,
+        var result = await requests.EditAsync(UserId, id, version!.Value,
             request.StartDate!.Value, request.EndDate!.Value, request.Reason, cancellationToken);
 
-        return result.Status == LeaveWriteStatus.Success ? Ok(ToResponse(result.Request!)) : Failure(result);
+        return result.Status == LeaveWriteStatus.Success ? Ok(ToResponse(result.Request!)) : Failure(result.Status, result.Error);
     }
 
+    [Authorize(Roles = UserRoles.Employee)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Withdraw(
         Guid id, [FromQuery, Required, Range(1, int.MaxValue)] int? version, CancellationToken cancellationToken)
     {
-        var result = await requests.WithdrawAsync(EmployeeId, id, version!.Value, cancellationToken);
-        return result.Status == LeaveWriteStatus.Success ? NoContent() : Failure(result);
+        var result = await requests.WithdrawAsync(UserId, id, version!.Value, cancellationToken);
+        return result.Status == LeaveWriteStatus.Success ? NoContent() : Failure(result.Status);
     }
 
-    private ActionResult Failure(LeaveWriteResult result) => result.Status switch
+    [Authorize(Roles = UserRoles.Manager)]
+    [HttpPost("{id:guid}/approve")]
+    public Task<ActionResult<LeaveRequestResponse>> Approve(
+        Guid id, [FromQuery, Required, Range(1, int.MaxValue)] int? version, CancellationToken cancellationToken)
+        => Decide(id, version!.Value, LeaveDecision.Approve, cancellationToken);
+
+    [Authorize(Roles = UserRoles.Manager)]
+    [HttpPost("{id:guid}/reject")]
+    public Task<ActionResult<LeaveRequestResponse>> Reject(
+        Guid id, [FromQuery, Required, Range(1, int.MaxValue)] int? version, CancellationToken cancellationToken)
+        => Decide(id, version!.Value, LeaveDecision.Reject, cancellationToken);
+
+    private async Task<ActionResult<LeaveRequestResponse>> Decide(
+        Guid id, int version, LeaveDecision decision, CancellationToken cancellationToken)
+    {
+        var result = await reviews.DecideAsync(id, version, decision, UserId, cancellationToken);
+        return result.Status switch
+        {
+            LeaveWriteStatus.Success => Ok(ToManagerResponse(result.Review!)),
+            LeaveWriteStatus.InsufficientBalance => ConflictProblem("The request exceeds the employee's remaining leave balance."),
+            _ => Failure(result.Status)
+        };
+    }
+
+    private ActionResult Failure(LeaveWriteStatus status, string? error = null) => status switch
     {
         LeaveWriteStatus.Invalid => Problem(statusCode: StatusCodes.Status400BadRequest,
-            title: "Invalid leave request", detail: result.Error),
+            title: "Invalid leave request", detail: error),
         LeaveWriteStatus.NotFound => NotFound(),
         LeaveWriteStatus.Finalized => ConflictProblem("The request has been finalized. Reload it to see its status.",
             "urn:leave-request:changed"),
@@ -91,7 +132,15 @@ public sealed class LeaveRequestsController(LeaveRequestService requests) : Cont
 
     private static LeaveRequestResponse ToResponse(LeaveRequest request)
         => new(request.Id, request.StartDate, request.EndDate, request.Reason, request.BusinessDays,
-            request.Status.ToString(), request.CreatedAt, request.Version);
+            request.Status.ToString(), request.CreatedAt, request.Version, request.ReviewedAt);
+
+    private static LeaveRequestResponse ToManagerResponse(LeaveReview review)
+        => ToResponse(review.Request) with
+        {
+            EmployeeName = review.EmployeeName,
+            EmployeeEmail = review.EmployeeEmail,
+            ReviewerId = review.Request.ReviewerId
+        };
 }
 
 public sealed record LeaveRequestInput([Required] DateOnly? StartDate, [Required] DateOnly? EndDate,
@@ -100,4 +149,9 @@ public sealed record LeaveRequestInput([Required] DateOnly? StartDate, [Required
 public sealed record LeaveBalanceResponse(int RemainingDays);
 
 public sealed record LeaveRequestResponse(Guid Id, DateOnly StartDate, DateOnly EndDate, string Reason,
-    int BusinessDays, string Status, DateTimeOffset CreatedAt, int Version);
+    int BusinessDays, string Status, DateTimeOffset CreatedAt, int Version, DateTimeOffset? ReviewedAt)
+{
+    public string? EmployeeName { get; init; }
+    public string? EmployeeEmail { get; init; }
+    public string? ReviewerId { get; init; }
+}
