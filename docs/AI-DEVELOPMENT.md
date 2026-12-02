@@ -82,3 +82,28 @@ Both hosts validate the same JWT issuer, audience, key, algorithm, and expiry. L
 | `git diff --check` and file audit | Whitespace and file checks passed. No symlinks, SQLite files, generated build artifacts, or runtime credentials were found among the reviewed project files. Git ignores the local env file and database. |
 
 Product leave endpoints and balance display belong to S2. Human implementation review is pending. No commit was created.
+
+## S2 Create and read leave requests · December 2, 2026
+
+The user committed S1 as `c94dd1d`, approved the S2 plan for FR-02/03 and BR-03–07/09, and reserved the S2 commit and S3 for review. Codex proposed using a SQLite write transaction to protect the overlap and balance checks, and using `409` for conflicts with existing leave or available balance.
+
+Codex added a framework-free leave request model, date and reason rules, a business clock backed by the configured La Paz timezone, a focused repository, and the SQLite migration. It added four employee endpoints and the Angular balance, list, detail, and create form. The API scopes requests to the authenticated employee. Client-supplied owner, duration, and status fields do not affect the stored request.
+
+### Issues and corrections
+
+- Codex wrote three HTTP acceptance tests before implementing the endpoints. The S1 baseline returned 404 where the tests expected 201 or 403. Both competing submissions returned 404. The same tests passed after the routes, authorization, and persistence were added.
+- Codex checked Microsoft.Data.Sqlite 10.0.15’s transaction implementation. The configured serializable transaction starts with an immediate write lock, so a competing create cannot pass its overlap checks while an earlier insert is uncommitted. The repository maps SQLite busy and locked results to a distinct retryable conflict. The review added a controller test for that response. The live SQLite integration test covers competing creates, and the lock timeout response was checked at the controller boundary.
+- The pending balance examples use real SQLite rows. Approved and rejected rows are arranged as fixtures to verify overlap behavior. The application exposes the manager decision workflow in S4.
+
+### Executed verification
+
+| Check | Observed result |
+| --- | --- |
+| `dotnet test tests/Api.Tests --no-restore --filter FullyQualifiedName~LeaveRequestTests` against S1 | Three expected failures before implementation. |
+| `dotnet restore --disable-parallel`, `dotnet build --no-restore`, and `dotnet test --no-build` | Restore completed. The final build had zero warnings and errors. All 40 cases passed with zero skips. Domain tests covered business days and trimmed reasons. HTTP and SQLite tests covered La Paz midnight, year boundaries, owner isolation, 401/403, overlap by status, balance, and two competing submissions with exactly one persisted request. |
+| `dotnet ef database update InitialIdentity`, manager seed, `dotnet ef database update`, and `dotnet ef migrations has-pending-model-changes` using Auth.Api | Upgraded a temporary S1 SQLite database to `20261202152447_AddLeaveRequests`. The existing manager ID was preserved and the new request table started empty. EF reported no pending model changes. |
+| `npm run build -- --configuration production` | Angular production build passed. |
+| Both loopback APIs, `npm start`, and headless Opera | At a 390px viewport, an employee signed in and saw 20 days and an empty list. The form displayed weekend validation and overlap feedback. The Friday–Monday request showed two business days, Pending, and the trimmed reason. The balance stayed at 20 and SQLite contained one request. No uncaught page exceptions were observed. |
+| `git diff --check` and file audit | Whitespace checks passed. The reviewed tracked and pending files contained no symlinks, databases, generated build outputs, or runtime credentials. Git ignored the local env and database paths. |
+
+Editing and withdrawal belong to S3. Manager review and decisions belong to S4. Human implementation review is pending. No commit was created.

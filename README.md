@@ -1,6 +1,6 @@
 # Employee Leave Management
 
-The application provides two controller-based .NET API hosts, shared EF Core SQLite persistence, and Angular registration and sign-in.
+The application provides two controller-based .NET API hosts, shared EF Core SQLite persistence, and Angular employee registration, sign-in, and leave requests.
 
 ## Local development
 
@@ -23,7 +23,7 @@ From the repository root, create the local database directory and generate a sig
     source .local/auth.env
     export Database__Path="$PWD/.local/leave.db"
 
-Use the repository-local EF tool to apply the migration through Auth.Api. Supply a local demo password of at least eight characters with uppercase and lowercase letters, a number, and a symbol.
+Use the repository-local EF tool to apply pending migrations through Auth.Api. The same command upgrades an existing S1 database and preserves its accounts. On a new database, supply a local demo password of at least eight characters with uppercase and lowercase letters, a number, and a symbol.
 
     dotnet tool restore
     dotnet ef database update --project src/Infrastructure --startup-project src/Auth.Api
@@ -65,3 +65,9 @@ Open http://localhost:4200 to register an employee or sign in using the manager 
 Both API hosts allow the exact Angular origin in Development. The frontend's API base URLs are in [web/src/environments/environment.ts](web/src/environments/environment.ts). Build the production bundle from `web/`.
 
     npm run build -- --configuration production
+
+## Try the employee workflow
+
+Sign in as an employee and choose **View my leave**. A new employee sees 20 business days and an empty request list. Submit dates in the current calendar year, with the start on or after today in America/La_Paz. Opening a request shows its dates, business-day count, status, and reason. A pending request leaves the balance unchanged.
+
+The API returns `400` for invalid dates or reasons, `404` for a missing request or one owned by someone else, and `409` for an overlap or insufficient balance. If the SQLite write lock times out, the API returns a retryable `409` with a distinct message.

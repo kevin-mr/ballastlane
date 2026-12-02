@@ -1,0 +1,56 @@
+using System.Security.Claims;
+using Application.Leave;
+using Domain.Leave;
+using Leave.Api.Controllers;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Xunit;
+
+namespace Api.Tests;
+
+public sealed class LeaveRequestsControllerTests
+{
+    [Fact]
+    public async Task CreateReportsWriteContentionAsARetryableConflict()
+    {
+        var service = new LeaveRequestService(new BusyLeaveRequests(), new FixedClock(), TimeZoneInfo.Utc);
+        var controller = new LeaveRequestsController(service)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "employee")], "Test"))
+                }
+            }
+        };
+        var request = new CreateLeaveRequest(new DateOnly(2026, 1, 9), new DateOnly(2026, 1, 9), "Leave");
+
+        var response = await controller.Create(request, CancellationToken.None);
+
+        var conflict = Assert.IsType<ObjectResult>(response.Result);
+        Assert.Equal(StatusCodes.Status409Conflict, conflict.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(conflict.Value);
+        Assert.Contains("submit the request again", problem.Detail);
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 1, 9, 12, 0, 0, TimeSpan.Zero);
+    }
+
+    private sealed class BusyLeaveRequests : ILeaveRequests
+    {
+        public Task<CreateLeaveStatus> TryCreateAsync(LeaveRequest request, CancellationToken cancellationToken)
+            => Task.FromResult(CreateLeaveStatus.WriteContention);
+
+        public Task<int?> GetBalanceAsync(string employeeId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<LeaveRequest>> ListAsync(string employeeId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<LeaveRequest?> FindAsync(string employeeId, Guid requestId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+}

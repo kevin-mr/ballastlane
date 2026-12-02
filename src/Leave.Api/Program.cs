@@ -1,3 +1,4 @@
+using Application.Leave;
 using Infrastructure;
 using Infrastructure.Authentication;
 
@@ -11,6 +12,11 @@ public sealed class Program
         builder.Services.AddControllers();
         builder.Services.AddLeavePersistence(builder.Configuration);
         builder.Services.AddLeaveBearerAuthentication(builder.Configuration);
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton(_ => TimeZoneInfo.FindSystemTimeZoneById(
+            builder.Configuration["Leave:BusinessTimeZone"]
+            ?? throw new InvalidOperationException("Leave:BusinessTimeZone is required.")));
+        builder.Services.AddScoped<LeaveRequestService>();
 
         if (builder.Environment.IsDevelopment())
         {

@@ -15,6 +15,9 @@
         <dd>{{ user.role }}</dd>
       </div>
     </dl>
+    @if (user.role === 'Employee') {
+      <a class="mt-4 block text-blue-700 underline" routerLink="/leave-requests">View my leave</a>
+    }
   } @else if (error()) {
     <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
   } @else {

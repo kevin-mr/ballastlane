@@ -1,0 +1,28 @@
+<section class="mt-8">
+  <a class="text-blue-700 underline" routerLink="/leave-requests">Back to my leave</a>
+  <h2 class="mt-4 text-xl font-semibold">Leave request details</h2>
+  @if (request(); as item) {
+    <dl class="mt-4 space-y-3">
+      <div>
+        <dt class="font-semibold">Dates</dt>
+        <dd>{{ item.startDate }} to {{ item.endDate }}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Business days</dt>
+        <dd>{{ item.businessDays }}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Status</dt>
+        <dd>{{ item.status }}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Reason</dt>
+        <dd class="whitespace-pre-wrap break-words">{{ item.reason }}</dd>
+      </div>
+    </dl>
+  } @else if (error()) {
+    <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
+  } @else {
+    <p class="mt-4" role="status">Loading leave request…</p>
+  }
+</section>

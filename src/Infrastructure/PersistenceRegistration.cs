@@ -1,4 +1,6 @@
+using Application.Leave;
 using Infrastructure.Authentication;
+using Infrastructure.Leave;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +44,7 @@ public static class PersistenceRegistration
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<LeaveDbContext>();
 
+        services.AddScoped<ILeaveRequests, SqliteLeaveRequests>();
         return services;
     }
 

@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthProfile, AuthService } from '../../core/auth/auth.service';
 
 @Component({
+  imports: [RouterLink],
   templateUrl: './profile.html',
 })
 export class Profile {
