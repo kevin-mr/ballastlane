@@ -10,6 +10,7 @@ export interface CreateLeaveRequest {
 
 export interface LeaveRequest extends CreateLeaveRequest {
   id: string;
+  version: number;
   businessDays: number;
   status: 'Pending' | 'Approved' | 'Rejected';
 }
@@ -33,5 +34,16 @@ export class LeaveApi {
 
   create(request: CreateLeaveRequest) {
     return this.http.post<LeaveRequest>(this.baseUrl + '/leave-requests', request);
+  }
+
+  edit(id: string, version: number, request: CreateLeaveRequest) {
+    return this.http.put<LeaveRequest>(this.baseUrl + '/leave-requests/' + encodeURIComponent(id),
+      request, { params: { version } });
+  }
+
+  withdraw(id: string, version: number) {
+    return this.http.delete<void>(this.baseUrl + '/leave-requests/' + encodeURIComponent(id), {
+      params: { version },
+    });
   }
 }

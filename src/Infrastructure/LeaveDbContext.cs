@@ -19,6 +19,7 @@ public sealed class LeaveDbContext(DbContextOptions<LeaveDbContext> options)
         request.HasIndex(item => new { item.EmployeeId, item.StartDate });
         request.Property(item => item.Reason).HasMaxLength(500);
         request.Property(item => item.Status).HasConversion<string>();
+        request.Property(item => item.Version).HasDefaultValue(1).IsConcurrencyToken();
         request.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(item => item.EmployeeId)

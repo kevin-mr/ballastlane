@@ -31,40 +31,7 @@
   <section class="mt-8" aria-labelledby="create-heading">
     <h3 id="create-heading" class="text-lg font-semibold">Request leave</h3>
     <form class="mt-3 max-w-md space-y-4" [formGroup]="form" (ngSubmit)="submit()">
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label class="block" for="start-date">Start date</label>
-          <input class="w-full rounded border border-slate-400 p-2" id="start-date" type="date"
-                 formControlName="startDate" required aria-describedby="start-date-error"
-                 [attr.aria-invalid]="form.controls.startDate.touched && form.controls.startDate.invalid">
-          <p id="start-date-error" class="text-sm text-red-700">
-            @if (form.controls.startDate.touched && form.controls.startDate.invalid) {
-              Enter a start date.
-            }
-          </p>
-        </div>
-        <div>
-          <label class="block" for="end-date">End date</label>
-          <input class="w-full rounded border border-slate-400 p-2" id="end-date" type="date"
-                 formControlName="endDate" required aria-describedby="end-date-error"
-                 [attr.aria-invalid]="form.controls.endDate.touched && form.controls.endDate.invalid">
-          <p id="end-date-error" class="text-sm text-red-700">
-            @if (form.controls.endDate.touched && form.controls.endDate.invalid) {
-              Enter an end date.
-            }
-          </p>
-        </div>
-      </div>
-      <div>
-        <label class="block" for="reason">Reason</label>
-        <textarea class="w-full rounded border border-slate-400 p-2" id="reason" rows="3"
-                  formControlName="reason" required aria-describedby="reason-help"
-                  [attr.aria-invalid]="form.controls.reason.touched && form.controls.reason.invalid"></textarea>
-        <p id="reason-help" class="text-sm"
-           [class.text-red-700]="form.controls.reason.touched && form.controls.reason.invalid">
-          Enter a reason between 1 and 500 characters.
-        </p>
-      </div>
+      <app-leave-form-fields [form]="form" />
       @if (submitError()) {
         <p class="text-red-700" role="alert">{{ submitError() }}</p>
       }

@@ -20,6 +20,52 @@
         <dd class="whitespace-pre-wrap break-words">{{ item.reason }}</dd>
       </div>
     </dl>
+    @if (actionError()) {
+      <p class="mt-4 text-red-700" role="alert">{{ actionError() }}</p>
+    }
+    @if (notice()) {
+      <p class="mt-4" role="status">{{ notice() }}</p>
+    }
+    @if (reloadRequired()) {
+      <button class="mt-3 rounded border border-slate-400 px-4 py-2" type="button" (click)="load()">
+        Reload request
+      </button>
+    }
+    @if (item.status === 'Pending') {
+      @if (editing()) {
+        <form class="mt-6 max-w-md space-y-4" [formGroup]="form" (ngSubmit)="save(item)">
+          <h3 class="text-lg font-semibold">Edit request</h3>
+          <app-leave-form-fields [form]="form" />
+          <div class="flex flex-wrap gap-2">
+            <button class="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-60"
+                    type="submit" [disabled]="busy() || reloadRequired()">Save changes</button>
+            <button class="rounded border border-slate-400 px-4 py-2"
+                    type="button" [disabled]="busy()" (click)="cancelChange()">Cancel</button>
+          </div>
+        </form>
+      } @else if (confirmingWithdrawal()) {
+        <section class="mt-6" aria-labelledby="withdraw-heading">
+          <h3 id="withdraw-heading" class="text-lg font-semibold">Withdraw this request?</h3>
+          <p class="mt-1">This removes the pending request from your list.</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button class="rounded bg-red-700 px-4 py-2 text-white disabled:opacity-60"
+                    type="button" [disabled]="busy() || reloadRequired()" (click)="withdraw(item)">
+              Confirm withdrawal
+            </button>
+            <button class="rounded border border-slate-400 px-4 py-2"
+                    type="button" [disabled]="busy()" (click)="cancelChange()">Cancel</button>
+          </div>
+        </section>
+      } @else if (!reloadRequired()) {
+        <div class="mt-6 flex flex-wrap gap-2">
+          <button class="rounded border border-slate-400 px-4 py-2" type="button" (click)="beginEdit(item)">
+            Edit
+          </button>
+          <button class="rounded border border-red-700 px-4 py-2 text-red-700"
+                  type="button" (click)="beginWithdrawal()">Withdraw</button>
+        </div>
+      }
+    }
   } @else if (error()) {
     <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
   } @else {

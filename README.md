@@ -71,3 +71,7 @@ Both API hosts allow the exact Angular origin in Development. The frontend's API
 Sign in as an employee and choose **View my leave**. A new employee sees 20 business days and an empty request list. Submit dates in the current calendar year, with the start on or after today in America/La_Paz. Opening a request shows its dates, business-day count, status, and reason. A pending request leaves the balance unchanged.
 
 The API returns `400` for invalid dates or reasons, `404` for a missing request or one owned by someone else, and `409` for an overlap or insufficient balance. If the SQLite write lock times out, the API returns a retryable `409` with a distinct message.
+
+Open a pending request and choose **Edit** to change its dates or reason, or **Withdraw** to remove it after confirmation. Both actions leave the balance unchanged. If another session changes the request, use **Reload request** to see the latest version.
+
+For direct API calls, use the `version` returned by the leave detail endpoint as the `?version=<version>` query parameter to both `PUT` and `DELETE /api/leave-requests/{id}`. A successful edit returns the updated request with its new version, and withdrawal returns `204`.

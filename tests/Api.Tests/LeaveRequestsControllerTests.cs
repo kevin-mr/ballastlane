@@ -24,7 +24,7 @@ public sealed class LeaveRequestsControllerTests
                 }
             }
         };
-        var request = new CreateLeaveRequest(new DateOnly(2026, 1, 9), new DateOnly(2026, 1, 9), "Leave");
+        var request = new LeaveRequestInput(new DateOnly(2026, 1, 9), new DateOnly(2026, 1, 9), "Leave");
 
         var response = await controller.Create(request, CancellationToken.None);
 
@@ -41,8 +41,16 @@ public sealed class LeaveRequestsControllerTests
 
     private sealed class BusyLeaveRequests : ILeaveRequests
     {
-        public Task<CreateLeaveStatus> TryCreateAsync(LeaveRequest request, CancellationToken cancellationToken)
-            => Task.FromResult(CreateLeaveStatus.WriteContention);
+        public Task<LeaveWriteStatus> TryCreateAsync(LeaveRequest request, CancellationToken cancellationToken)
+            => Task.FromResult(LeaveWriteStatus.WriteContention);
+
+        public Task<LeaveWriteResult> TryEditAsync(string employeeId, Guid requestId, int version, LeaveDetails details,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<LeaveWriteResult> TryWithdrawAsync(string employeeId, Guid requestId, int version,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException();
 
         public Task<int?> GetBalanceAsync(string employeeId, CancellationToken cancellationToken)
             => throw new NotSupportedException();

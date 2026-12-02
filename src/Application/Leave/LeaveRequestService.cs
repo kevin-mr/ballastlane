@@ -4,24 +4,44 @@ namespace Application.Leave;
 
 public sealed class LeaveRequestService(ILeaveRequests requests, TimeProvider clock, TimeZoneInfo businessTimeZone)
 {
-    public async Task<CreateLeaveResult> CreateAsync(
+    public async Task<LeaveWriteResult> CreateAsync(
         string employeeId, DateOnly startDate, DateOnly endDate, string reason, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, businessTimeZone).DateTime);
         LeaveRequest request;
         try
         {
-            request = LeaveRequest.Create(employeeId, startDate, endDate, reason, today, now);
+            request = LeaveRequest.Create(employeeId, startDate, endDate, reason, BusinessDate(now), now);
         }
         catch (ArgumentException error)
         {
-            return new CreateLeaveResult(CreateLeaveStatus.Invalid, Error: error.Message);
+            return new LeaveWriteResult(LeaveWriteStatus.Invalid, Error: error.Message);
         }
 
         var status = await requests.TryCreateAsync(request, cancellationToken);
-        return new CreateLeaveResult(status, status == CreateLeaveStatus.Created ? request : null);
+        return new LeaveWriteResult(status, status == LeaveWriteStatus.Success ? request : null);
     }
+
+    public Task<LeaveWriteResult> EditAsync(
+        string employeeId, Guid requestId, int version, DateOnly startDate, DateOnly endDate, string reason,
+        CancellationToken cancellationToken)
+    {
+        LeaveDetails details;
+        try
+        {
+            details = LeaveDetails.Create(startDate, endDate, reason, BusinessDate(clock.GetUtcNow()));
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(new LeaveWriteResult(LeaveWriteStatus.Invalid, Error: error.Message));
+        }
+
+        return requests.TryEditAsync(employeeId, requestId, version, details, cancellationToken);
+    }
+
+    public Task<LeaveWriteResult> WithdrawAsync(
+        string employeeId, Guid requestId, int version, CancellationToken cancellationToken)
+        => requests.TryWithdrawAsync(employeeId, requestId, version, cancellationToken);
 
     public Task<int?> GetBalanceAsync(string employeeId, CancellationToken cancellationToken)
         => requests.GetBalanceAsync(employeeId, cancellationToken);
@@ -31,6 +51,7 @@ public sealed class LeaveRequestService(ILeaveRequests requests, TimeProvider cl
 
     public Task<LeaveRequest?> FindAsync(string employeeId, Guid requestId, CancellationToken cancellationToken)
         => requests.FindAsync(employeeId, requestId, cancellationToken);
-}
 
-public sealed record CreateLeaveResult(CreateLeaveStatus Status, LeaveRequest? Request = null, string? Error = null);
+    private DateOnly BusinessDate(DateTimeOffset now)
+        => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, businessTimeZone).DateTime);
+}

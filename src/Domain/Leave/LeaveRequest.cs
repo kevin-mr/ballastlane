@@ -13,62 +13,36 @@ public sealed class LeaveRequest
     public string Reason { get; private set; } = string.Empty;
     public LeaveStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
-    public int BusinessDays => CountBusinessDays(StartDate, EndDate);
+    public int Version { get; private set; } = 1;
+    public int BusinessDays => LeaveDetails.CountBusinessDays(StartDate, EndDate);
 
     public static LeaveRequest Create(
         string employeeId, DateOnly startDate, DateOnly endDate, string reason,
         DateOnly today, DateTimeOffset createdAt)
     {
-        if (startDate < today)
-        {
-            throw new ArgumentException("Start date must be today or later.");
-        }
-
-        if (endDate < startDate)
-        {
-            throw new ArgumentException("End date must be on or after the start date.");
-        }
-
-        if (startDate.Year != today.Year || endDate.Year != today.Year)
-        {
-            throw new ArgumentException("The request must stay within the current calendar year.");
-        }
-
-        if (CountBusinessDays(startDate, endDate) == 0)
-        {
-            throw new ArgumentException("The request must include at least one business day.");
-        }
-
-        var trimmedReason = reason.Trim();
-        if (trimmedReason.Length is 0 or > 500)
-        {
-            throw new ArgumentException("Enter a reason between 1 and 500 characters.");
-        }
-
+        var details = LeaveDetails.Create(startDate, endDate, reason, today);
         return new LeaveRequest
         {
             Id = Guid.NewGuid(),
             EmployeeId = employeeId,
-            StartDate = startDate,
-            EndDate = endDate,
-            Reason = trimmedReason,
+            StartDate = details.StartDate,
+            EndDate = details.EndDate,
+            Reason = details.Reason,
             Status = LeaveStatus.Pending,
             CreatedAt = createdAt
         };
     }
 
-    private static int CountBusinessDays(DateOnly startDate, DateOnly endDate)
+    public void Edit(LeaveDetails details)
     {
-        var result = 0;
-        for (var day = startDate.DayNumber; day <= endDate.DayNumber; day++)
+        if (Status != LeaveStatus.Pending)
         {
-            var dayOfWeek = DateOnly.FromDayNumber(day).DayOfWeek;
-            if (dayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
-            {
-                result++;
-            }
+            throw new InvalidOperationException("Only a pending leave request can be edited.");
         }
 
-        return result;
+        StartDate = details.StartDate;
+        EndDate = details.EndDate;
+        Reason = details.Reason;
+        Version++;
     }
 }

@@ -107,3 +107,28 @@ Codex added a framework-free leave request model, date and reason rules, a busin
 | `git diff --check` and file audit | Whitespace checks passed. The reviewed tracked and pending files contained no symlinks, databases, generated build outputs, or runtime credentials. Git ignored the local env and database paths. |
 
 Editing and withdrawal belong to S3. Manager review and decisions belong to S4. Human implementation review is pending. No commit was created.
+
+## S3 Edit and withdraw leave requests · December 2, 2026
+
+The user committed S2 as `09335f4` and approved S3 for FR-04/05 and BR-03–09. Codex proposed a request version to detect an edit or withdrawal submitted from an older page. The user reserved the S3 commit and S4 for review.
+
+Codex added a shared domain validation path and reused the SQLite balance and overlap checks for edits. The transactional write path checks owner, pending state, and version before updating or deleting. EF maps the version as a concurrency token. The migration assigns existing requests version 1. Codex added the versioned MVC endpoints, shared Angular form fields, confirmed withdrawal, and a reload action after stale writes.
+
+### Issues and corrections
+
+- The first three S3 HTTP tests received `405` against S2. They passed after the edit and withdrawal endpoints were implemented.
+- The first browser attempt found the default ports occupied. The smoke script treated the already-running S2 services as ready and created the synthetic employee `browser-leave@example.test` and a pending request for December 4–7 with reason “Family visit” in `.local/leave.db`. The subsequent `PUT` returned `405`. A read-only query confirmed that both synthetic records remain. Codex corrected the harness to check unused ports before starting, wait for its own processes, and run a temporary Angular workspace and SQLite database on dedicated ports.
+
+### Executed verification
+
+| Check | Observed result |
+| --- | --- |
+| Filtered xUnit run against S2 | Three expected pre-implementation failures with `405`. |
+| `dotnet build --no-restore` and `dotnet test --no-build` | Zero build warnings and errors. All 51 xUnit cases passed with zero skips. Tests covered self-exclusion, date and reason revalidation, balance and overlap, stale versions, foreign and finalized requests, and a `204` withdrawal with unchanged balance. |
+| Competing SQLite writes | An overlapping create and edit could not both persist. A withdrawal and a test-controlled conditional status update had exactly one winner. Assertions checked the final persisted state. |
+| `dotnet ef database update AddLeaveRequests`, S2 fixture, `dotnet ef database update`, and `dotnet ef migrations has-pending-model-changes` | The temporary S2 database kept the existing request fields and backfilled `Version=1` through `20261202163127_AddLeaveRequestVersion`. EF reported no pending model changes. |
+| `npm run build -- --configuration production` | Angular production build passed. |
+| Both APIs, Angular, and headless Opera on isolated loopback ports | At a 390px viewport, the edit form prefilled the pending request. A second session made the first edit stale. The draft remained visible until reload. A fresh edit recalculated the duration, cancellation kept the request, and confirmation removed it. The balance stayed at 20. The migrated S2 fixture was the only leave request remaining in the temporary database. |
+| `git diff --check` and file audit | Whitespace checks passed. The reviewed tracked and pending files included no symlinks, database files, or generated build artifacts. |
+
+The status-change race used a SQLite test statement. Manager decision endpoints and atomic approval deductions belong to S4. Human implementation review is pending. No commit was created.

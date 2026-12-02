@@ -193,6 +193,212 @@ public sealed class LeaveRequestTests : IAsyncLifetime
         return await Login(email);
     }
 
+    [Fact]
+    public async Task OwnerCanEditAndWithdrawWithoutChangingBalance()
+    {
+        using var employee = await CreateEmployeeClient("employee@example.test");
+        using var created = await Submit(employee, "2026-01-09", "2026-01-10");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var url = created.Headers.Location!.AbsolutePath;
+
+        using var updated = await Edit(employee, url, 1, "2026-01-09", "2026-01-12", "  Family visit  ");
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        var request = await updated.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2, request.GetProperty("businessDays").GetInt32());
+        Assert.Equal(2, request.GetProperty("version").GetInt32());
+        Assert.Equal("Family visit", request.GetProperty("reason").GetString());
+        Assert.Equal("Pending", request.GetProperty("status").GetString());
+
+        using var deleted = await employee.DeleteAsync(url + "?version=2");
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        using var missing = await employee.GetAsync(url);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        var balance = await employee.GetFromJsonAsync<JsonElement>("/api/leave-balance");
+        Assert.Equal(20, balance.GetProperty("remainingDays").GetInt32());
+    }
+
+    [Fact]
+    public async Task StaleEditAndWithdrawPreserveTheNewerVersion()
+    {
+        using var employee = await CreateEmployeeClient("employee@example.test");
+        using var created = await Submit(employee, "2026-01-09", "2026-01-09");
+        var url = created.Headers.Location!.AbsolutePath;
+
+        using var updated = await Edit(employee, url, 1, "2026-01-12", "2026-01-13", "Newer");
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        using var staleEdit = await Edit(employee, url, 1, "2026-01-09", "2026-01-09", "Stale");
+        using var staleDelete = await employee.DeleteAsync(url + "?version=1");
+        Assert.Equal(HttpStatusCode.Conflict, staleEdit.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, staleDelete.StatusCode);
+
+        var request = await employee.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal(2, request.GetProperty("version").GetInt32());
+        Assert.Equal("Newer", request.GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task ForeignEmployeeCannotEditOrWithdraw()
+    {
+        using var owner = await CreateEmployeeClient("owner@example.test");
+        using var other = await CreateEmployeeClient("other@example.test");
+        using var created = await Submit(owner, "2026-01-09", "2026-01-09");
+        var url = created.Headers.Location!.AbsolutePath;
+
+        using var edit = await Edit(other, url, 1, "2026-01-09", "2026-01-09", "Different reason");
+        using var delete = await other.DeleteAsync(url + "?version=1");
+        Assert.Equal(HttpStatusCode.NotFound, edit.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Approved")]
+    [InlineData("Rejected")]
+    public async Task FinalizedRequestCannotBeEditedOrWithdrawn(string status)
+    {
+        using var employee = await CreateEmployeeClient("employee@example.test");
+        using var created = await Submit(employee, "2026-01-09", "2026-01-09", "Original");
+        var url = created.Headers.Location!.AbsolutePath;
+        await using var scope = auth.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<LeaveDbContext>();
+        await database.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE LeaveRequests SET Status = {status}, Version = Version + 1");
+
+        using var edit = await Edit(employee, url, 2, "2026-01-09", "2026-01-12", "Changed");
+        using var delete = await employee.DeleteAsync(url + "?version=2");
+        Assert.Equal(HttpStatusCode.Conflict, edit.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, delete.StatusCode);
+        var request = await employee.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal(status, request.GetProperty("status").GetString());
+        Assert.Equal("Original", request.GetProperty("reason").GetString());
+        Assert.Equal(2, request.GetProperty("version").GetInt32());
+    }
+
+    [Fact]
+    public async Task InvalidAndConflictingEditsPreserveTheRequest()
+    {
+        using var employee = await CreateEmployeeClient("employee@example.test");
+        using var created = await Submit(employee, "2026-01-09", "2026-01-10", "Original");
+        using var other = await Submit(employee, "2026-01-23", "2026-01-24");
+        Assert.Equal(HttpStatusCode.Created, other.StatusCode);
+        var url = created.Headers.Location!.AbsolutePath;
+
+        var invalidInputs = new[]
+        {
+            (Start: "2026-01-01", End: "2026-01-02", Reason: "Past"),
+            (Start: "2026-01-12", End: "2026-01-09", Reason: "Reversed"),
+            (Start: "2026-01-10", End: "2026-01-11", Reason: "Weekend"),
+            (Start: "2026-12-31", End: "2027-01-01", Reason: "Next year"),
+            (Start: "2026-01-09", End: "2026-01-09", Reason: "   "),
+            (Start: "2026-01-09", End: "2026-01-09", Reason: new string('x', 501))
+        };
+        foreach (var input in invalidInputs)
+        {
+            using var edit = await Edit(employee, url, 1, input.Start, input.End, input.Reason);
+            Assert.Equal(HttpStatusCode.BadRequest, edit.StatusCode);
+        }
+
+        using var overlap = await Edit(employee, url, 1, "2026-01-24", "2026-01-26", "Weekend overlap");
+        using var insufficient = await Edit(employee, url, 1, "2026-03-02", "2026-03-30", "Too long");
+        Assert.Equal(HttpStatusCode.Conflict, overlap.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, insufficient.StatusCode);
+        var request = await employee.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal("Original", request.GetProperty("reason").GetString());
+        Assert.Equal(1, request.GetProperty("version").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?version=0")]
+    [InlineData("?version=bad")]
+    public async Task EditAndWithdrawRequireAValidVersion(string query)
+    {
+        using var employee = await CreateEmployeeClient("employee@example.test");
+        using var created = await Submit(employee, "2026-01-09", "2026-01-09");
+        var url = created.Headers.Location!.AbsolutePath + query;
+        using var edit = await employee.PutAsJsonAsync(url,
+            new { startDate = "2026-01-09", endDate = "2026-01-09", reason = "Edited" });
+        using var delete = await employee.DeleteAsync(url);
+        Assert.Equal(HttpStatusCode.BadRequest, edit.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, delete.StatusCode);
+    }
+
+    [Fact]
+    public async Task WithdrawalAndCompetingStatusChangeHaveExactlyOneWinner()
+    {
+        using var employee = await CreateEmployeeClient("employee@example.test");
+        using var created = await Submit(employee, "2026-01-09", "2026-01-09");
+        var url = created.Headers.Location!.AbsolutePath;
+
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var changeStatus = Task.Run(async () =>
+        {
+            await using var scope = auth.Services.CreateAsyncScope();
+            var database = scope.ServiceProvider.GetRequiredService<LeaveDbContext>();
+            await start.Task;
+            return await database.Database.ExecuteSqlRawAsync("""
+                UPDATE LeaveRequests SET Status = 'Approved', Version = Version + 1
+                WHERE Status = 'Pending' AND Version = 1
+                """);
+        });
+        var withdraw = Task.Run(async () =>
+        {
+            await start.Task;
+            return await employee.DeleteAsync(url + "?version=1");
+        });
+        start.SetResult();
+        await Task.WhenAll(changeStatus, withdraw);
+
+        using var deletion = await withdraw;
+        using var detail = await employee.GetAsync(url);
+        if (await changeStatus == 1)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, deletion.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
+            var request = await detail.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("Approved", request.GetProperty("status").GetString());
+            Assert.Equal(2, request.GetProperty("version").GetInt32());
+        }
+        else
+        {
+            Assert.Equal(0, await changeStatus);
+            Assert.Equal(HttpStatusCode.NoContent, deletion.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, detail.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task OverlappingEditAndCreateCannotBothPersist()
+    {
+        using var employee = await CreateEmployeeClient("employee@example.test");
+        using var otherSession = await Login("employee@example.test");
+        using var original = await Submit(employee, "2026-01-09", "2026-01-09");
+        var url = original.Headers.Location!.AbsolutePath;
+
+        var responses = await Task.WhenAll(
+            Task.Run(() => Edit(employee, url, 1, "2026-01-12", "2026-01-13", "Move dates")),
+            Task.Run(() => Submit(otherSession, "2026-01-13", "2026-01-14")));
+        using var edit = responses[0];
+        using var create = responses[1];
+        var list = await employee.GetFromJsonAsync<JsonElement>("/api/leave-requests");
+        if (edit.StatusCode == HttpStatusCode.OK)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, create.StatusCode);
+            Assert.Single(list.EnumerateArray());
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.Conflict, edit.StatusCode);
+            Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+            Assert.Equal(2, list.GetArrayLength());
+            Assert.Contains(list.EnumerateArray(), item => item.GetProperty("startDate").GetString() == "2026-01-09");
+        }
+    }
+
+    private static Task<HttpResponseMessage> Edit(
+        HttpClient client, string url, int version, string startDate, string endDate, string reason)
+        => client.PutAsJsonAsync(url + "?version=" + version,
+            new { startDate, endDate, reason, employeeId = "untrusted", status = "Approved", businessDays = 999 });
+
     private async Task<HttpClient> Login(string email)
     {
         using var authClient = auth.CreateClient();
