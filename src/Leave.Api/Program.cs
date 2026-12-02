@@ -1,6 +1,7 @@
 using Application.Leave;
 using Infrastructure;
 using Infrastructure.Authentication;
+using Infrastructure.Documentation;
 
 namespace Leave.Api;
 
@@ -21,6 +22,7 @@ public sealed class Program
 
         if (builder.Environment.IsDevelopment())
         {
+            builder.Services.AddLeaveOpenApi();
             builder.Services.AddCors(options =>
             {
                 var origin = builder.Configuration.GetRequiredSection("Cors:AllowedOrigin").Value!;
@@ -34,6 +36,7 @@ public sealed class Program
         if (app.Environment.IsDevelopment())
         {
             app.UseCors();
+            app.MapOpenApi().AllowAnonymous();
         }
 
         app.UseAuthentication();

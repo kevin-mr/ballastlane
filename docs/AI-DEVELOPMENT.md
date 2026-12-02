@@ -159,3 +159,32 @@ Codex added manager list and detail access, versioned approval and rejection end
 | `git diff --check` and file audit | Whitespace checks passed. The reviewed files included no symlinks, SQLite databases, or generated build outputs. The browser verification used temporary configuration and data. |
 
 Delivery seeding and the clean-clone delivery walkthrough belong to S5. Human implementation review is pending. No commit was created.
+
+## S5 Delivery · December 2, 2026
+
+The user committed S4 as `a31ceba` and approved S5 for FR-09 and the assessment delivery checklist. Codex proposed an explicit local demo seed and a clean-checkout walkthrough. The user reserved the commit for review.
+
+Codex added `--seed-demo` to Auth.Api. The seed creates the manager, two synthetic employees, and four requests in a single transaction. Alex starts at 19 days after one approved day, and Sam starts at 20 with one rejected request. Each employee also has a pending request. Dates follow the La Paz business year. The two synthetic account IDs mark a completed seed so subsequent runs preserve passwords, decisions, edited reasons, balances, and withdrawals. A collision with an existing employee account fails without claiming it.
+
+Codex added development-only OpenAPI documents to both hosts, including bearer security for protected endpoints and version and conflict metadata for decisions. The README records prerequisites, local credential setup, demo accounts, API document links, and the evaluator walkthrough.
+
+### Issues and corrections
+
+- The first OpenAPI test run against S4 returned `401` for both intended Development document URLs. The production absence test already passed. Both document tests passed after the hosts mapped the routes in Development and described public and protected actions separately.
+- The sandbox could not resolve GitHub during the first repository visibility check. An authorized anonymous GET to the GitHub API returned `200` and reported `visibility: public`.
+- The clean Angular install reported npm's native install-script advisory and zero audit findings. The installation and production build completed.
+
+### Executed verification
+
+| Check | Observed result |
+| --- | --- |
+| `dotnet test tests/Api.Tests --no-restore --filter FullyQualifiedName~OpenApiTests` against S4 | Two expected failures and one passing production-absence check. |
+| Temporary clone of S4 with the pending S5 files copied in | Setup started without local configuration, a database, build outputs, or npm dependencies. The documented development ports remain unchanged. The browser run used verified unused loopback ports and a temporary Angular endpoint override. |
+| `dotnet restore`, `dotnet build --no-restore`, `dotnet test --no-build` | Zero build warnings and errors. All 72 xUnit tests passed with zero skips, including demo reruns, reserved-email collisions, year boundaries, and API documentation. |
+| `dotnet tool restore`, `dotnet ef database update` through Auth.Api, and `dotnet ef migrations has-pending-model-changes` | The pinned CLI restored, all migrations applied to fresh SQLite, foreign-key checks passed, and EF reported no pending model changes. |
+| `dotnet run --project src/Auth.Api -- --seed-demo` and a rerun after the browser demo | The first run produced three users and four requests. The second preserved the browser decisions, Alex's edited reason and 18-day balance, and Sam's 20-day balance. Seed tests separately verified that a withdrawn seeded request stays withdrawn after a rerun. |
+| `npm ci` and `npm run build -- --configuration production` | Clean dependency installation and production build passed. |
+| Both API hosts, OpenAPI, and headless Opera | Both hosts served their health and documentation endpoints. Employee and manager views fit at 390px and 1440px. Alex edited the pending request, the manager approved it and rejected Sam's, and both employee balances reflected those decisions. A new employee registered, submitted a request, and withdrew it. No uncaught page exceptions were observed. |
+| Repository audit and visibility | Whitespace and candidate file checks passed. The audit covered 106 files for symlinks, generated outputs, SQLite files and common credential patterns. An unauthenticated GitHub API response confirmed the repository was public. |
+
+Local delivery verification is complete. Human implementation review, the S5 commit, and submission remain pending. The required 12-hour public window begins at submission.

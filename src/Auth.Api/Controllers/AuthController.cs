@@ -11,6 +11,9 @@ public sealed class AuthController(AuthService authentication) : ControllerBase
 {
     [AllowAnonymous]
     [HttpPost("register")]
+    [ProducesResponseType<AuthUser>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken cancellationToken)
     {
         var result = await authentication.RegisterAsync(
@@ -29,6 +32,9 @@ public sealed class AuthController(AuthService authentication) : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Login(LoginRequest request)
     {
@@ -39,6 +45,7 @@ public sealed class AuthController(AuthService authentication) : ControllerBase
     }
 
     [HttpGet("me")]
+    [ProducesResponseType<AuthUser>(StatusCodes.Status200OK)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Me()
     {
@@ -49,7 +56,7 @@ public sealed class AuthController(AuthService authentication) : ControllerBase
 
     [AllowAnonymous]
     [HttpGet("public")]
-    public IActionResult Public() => Ok(new { message = "Employee Leave Management API" });
+    public PublicInfoResponse Public() => new("Employee Leave Management API");
 }
 
 public sealed record RegisterRequest(
@@ -62,3 +69,5 @@ public sealed record LoginRequest(
     [Required, StringLength(128)] string Password);
 
 public sealed record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt);
+
+public sealed record PublicInfoResponse(string Message);

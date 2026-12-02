@@ -23,19 +23,24 @@ From the repository root, create the local database directory and generate a sig
     source .local/auth.env
     export Database__Path="$PWD/.local/leave.db"
 
-Use the repository-local EF tool to apply pending migrations through Auth.Api. The same command upgrades an existing S1 database and preserves its accounts. On a new database, supply a local demo password of at least eight characters with uppercase and lowercase letters, a number, and a symbol.
+Use the repository-local EF tool to apply all pending migrations through Auth.Api. The same command upgrades an existing database and preserves its records. When prompted, choose a demo-only password of at least eight characters with uppercase and lowercase letters, a number, and a symbol.
 
     dotnet tool restore
     dotnet ef database update --project src/Infrastructure --startup-project src/Auth.Api
-    export SeedManager__Email=manager@example.test
-    printf 'Demo manager password\n'
-    read -rs SeedManager__Password
+    printf 'Demo password\n'
+    read -rs SeedDemo__Password
     printf '\n'
-    export SeedManager__Password
-    dotnet run --project src/Auth.Api -- --seed-manager
-    unset SeedManager__Password
+    export SeedDemo__Password
+    dotnet run --project src/Auth.Api -- --seed-demo
+    unset SeedDemo__Password
 
-Repeating the seed command keeps the existing manager password. Setup stops if the configured manager email belongs to an employee. Keep the local settings and demo password private.
+| Role | Demo email | Starting demo data |
+| --- | --- | --- |
+| Manager | `manager@example.test` | Review access for both employees |
+| Employee | `alex.employee@example.test` | 19 days, one approved request, one pending request |
+| Employee | `sam.employee@example.test` | 20 days, one rejected request, one pending request |
+
+Use the password you entered for each account created by this command. If the manager was seeded earlier, use its existing password. Rerunning setup preserves passwords, balances, edits, decisions, and withdrawals. Setup stops if a demo employee email already belongs to a different account. The signing key, password, and SQLite file are local.
 
 ## Start both APIs and Angular
 
@@ -60,11 +65,20 @@ Start the Angular app in a separate terminal.
     npm ci
     npm start
 
-Open http://localhost:4200 to register an employee or sign in using the manager email and password from setup. The profile displays the account role. Tokens expire after 30 minutes, and refreshing the page returns you to sign-in.
+Open http://localhost:4200 to register an employee or sign in using a demo account. The profile displays the account role. Tokens expire after 30 minutes, and refreshing the page returns you to sign-in.
 
 Both API hosts allow the exact Angular origin in Development. The frontend's API base URLs are in [web/src/environments/environment.ts](web/src/environments/environment.ts). Build the production bundle from `web/`.
 
     npm run build -- --configuration production
+
+In Development, the [Auth OpenAPI document](http://localhost:5100/openapi/v1.json) and [Leave OpenAPI document](http://localhost:5200/openapi/v1.json) describe the endpoints. Use the `accessToken` from a successful login in the `Authorization: Bearer <token>` header for protected operations.
+
+## Five-minute demo
+
+1. Sign in as Alex and choose **View my leave**. The fresh demo shows 19 days plus an approved and a pending request. Open the pending request and edit its reason. If its date has passed, choose an available business day in the current calendar year.
+2. Sign out and sign in as the manager. Choose **Review leave requests**, open Alex's pending request, and confirm the approval. Open Sam's pending request and confirm the rejection.
+3. Sign in as Alex again. The two approved requests leave 18 days. Sam's rejection leaves 20 days.
+4. For the withdrawal flow, register a fresh employee, submit a request on an available business day, and withdraw it from the request details. The balance stays at 20.
 
 ## Try the employee workflow
 

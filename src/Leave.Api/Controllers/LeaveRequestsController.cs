@@ -16,6 +16,8 @@ public sealed class LeaveRequestsController(LeaveRequestService requests, LeaveR
 
     [Authorize(Roles = UserRoles.Employee)]
     [HttpGet("/api/leave-balance")]
+    [ProducesResponseType<LeaveBalanceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LeaveBalanceResponse>> Balance(CancellationToken cancellationToken)
     {
         var balance = await requests.GetBalanceAsync(UserId, cancellationToken);
@@ -38,6 +40,8 @@ public sealed class LeaveRequestsController(LeaveRequestService requests, LeaveR
 
     [Authorize(Roles = UserRoles.Employee + "," + UserRoles.Manager)]
     [HttpGet("{id:guid}")]
+    [ProducesResponseType<LeaveRequestResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LeaveRequestResponse>> Detail(Guid id, CancellationToken cancellationToken)
     {
         if (User.IsInRole(UserRoles.Manager))
@@ -52,6 +56,9 @@ public sealed class LeaveRequestsController(LeaveRequestService requests, LeaveR
 
     [Authorize(Roles = UserRoles.Employee)]
     [HttpPost]
+    [ProducesResponseType<LeaveRequestResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<LeaveRequestResponse>> Create(
         LeaveRequestInput request, CancellationToken cancellationToken)
     {
@@ -69,6 +76,10 @@ public sealed class LeaveRequestsController(LeaveRequestService requests, LeaveR
 
     [Authorize(Roles = UserRoles.Employee)]
     [HttpPut("{id:guid}")]
+    [ProducesResponseType<LeaveRequestResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<LeaveRequestResponse>> Edit(
         Guid id, [FromQuery, Required, Range(1, int.MaxValue)] int? version,
         LeaveRequestInput request, CancellationToken cancellationToken)
@@ -81,6 +92,10 @@ public sealed class LeaveRequestsController(LeaveRequestService requests, LeaveR
 
     [Authorize(Roles = UserRoles.Employee)]
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Withdraw(
         Guid id, [FromQuery, Required, Range(1, int.MaxValue)] int? version, CancellationToken cancellationToken)
     {
@@ -90,12 +105,20 @@ public sealed class LeaveRequestsController(LeaveRequestService requests, LeaveR
 
     [Authorize(Roles = UserRoles.Manager)]
     [HttpPost("{id:guid}/approve")]
+    [ProducesResponseType<LeaveRequestResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public Task<ActionResult<LeaveRequestResponse>> Approve(
         Guid id, [FromQuery, Required, Range(1, int.MaxValue)] int? version, CancellationToken cancellationToken)
         => Decide(id, version!.Value, LeaveDecision.Approve, cancellationToken);
 
     [Authorize(Roles = UserRoles.Manager)]
     [HttpPost("{id:guid}/reject")]
+    [ProducesResponseType<LeaveRequestResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public Task<ActionResult<LeaveRequestResponse>> Reject(
         Guid id, [FromQuery, Required, Range(1, int.MaxValue)] int? version, CancellationToken cancellationToken)
         => Decide(id, version!.Value, LeaveDecision.Reject, cancellationToken);

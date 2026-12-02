@@ -2,7 +2,7 @@ namespace Application.Authentication;
 
 public sealed class AuthService(IIdentityStore users, IAccessTokenIssuer tokens)
 {
-    private const int InitialLeaveDays = 20;
+    public const int InitialLeaveDays = 20;
 
     public Task<RegistrationResult> RegisterAsync(
         string name, string email, string password, CancellationToken cancellationToken)

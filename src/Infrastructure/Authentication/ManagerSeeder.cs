@@ -10,7 +10,12 @@ public sealed class ManagerSeeder(
     public async Task SeedAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        await EnsureManagerAsync(email, password);
+        await transaction.CommitAsync(cancellationToken);
+    }
 
+    internal async Task<ApplicationUser> EnsureManagerAsync(string email, string password)
+    {
         foreach (var role in new[] { UserRoles.Employee, UserRoles.Manager })
         {
             if (!await roles.RoleExistsAsync(role))
@@ -20,10 +25,10 @@ public sealed class ManagerSeeder(
         }
 
         email = email.Trim();
-        var existing = await users.FindByEmailAsync(email);
-        if (existing is null)
+        var manager = await users.FindByEmailAsync(email);
+        if (manager is null)
         {
-            var manager = new ApplicationUser
+            manager = new ApplicationUser
             {
                 UserName = email,
                 Email = email,
@@ -34,14 +39,14 @@ public sealed class ManagerSeeder(
         }
         else
         {
-            var existingRoles = await users.GetRolesAsync(existing);
+            var existingRoles = await users.GetRolesAsync(manager);
             if (existingRoles.Count != 1 || existingRoles[0] != UserRoles.Manager)
             {
                 throw new InvalidOperationException("The configured manager email already belongs to a non-manager account.");
             }
         }
 
-        await transaction.CommitAsync(cancellationToken);
+        return manager;
     }
 
     private static void EnsureSuccess(IdentityResult result)
