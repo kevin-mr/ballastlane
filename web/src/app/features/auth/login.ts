@@ -4,9 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { LeaveHeader } from '../../shared/leave-header';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  host: { class: 'leave-page' },
+  imports: [ReactiveFormsModule, RouterLink, LeaveHeader],
   templateUrl: './login.html',
 })
 export class Login {

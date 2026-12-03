@@ -270,3 +270,18 @@ The user approved implementing the Stitch Profile design on `ui-redesign` for FR
 | `git diff --check` | Whitespace checks passed. |
 
 Human implementation review is pending. No commit was created.
+
+## Sign in redesign · December 3, 2026
+
+The user approved implementing the Stitch Sign in design on `ui-redesign` for FR-01, FR-08, and FR-09. Codex adapted one responsive Angular template using the shared Leave Management header, light card, input styles, and primary button. The form keeps its existing reactive bindings, labels, autofill attributes, field validation, error messages, and redirect to Profile. The existing submitting signal now also changes the button label to “Signing in…”. The registration link still opens the existing registration route.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Failed as expected because the redesigned Sign in heading was absent. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Verified layout at 390px and 1440px, keyboard focus, input labels and autofill attributes, required and malformed input feedback before any login request, invalid-credential feedback from the real API, disabled submit during a delayed request, recovery from a browser-blocked login request, Profile redirects for both roles, and navigation to and from registration. Inspected both viewport captures. No uncaught page exceptions were observed. The check used synthetic accounts and temporary SQLite data. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.
