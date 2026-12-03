@@ -255,3 +255,18 @@ The browser checks used both API hosts, a fresh temporary SQLite database, and s
 | `git diff --check` | Whitespace checks passed. |
 
 Human implementation review is pending. No commit was created.
+
+## Profile redesign · December 3, 2026
+
+The user approved implementing the Stitch Profile design on `ui-redesign` for FR-08 and FR-09. Codex adapted the mobile and desktop references into one Angular template that reuses the shared header, layout, cards, and action styles. Profile displays the name, email, and role from the existing endpoint. It shows the navigation action for the authenticated role and keeps Sign out available while the account loads or reports an error. The existing authentication service, route guards, and sign-out handler manage the session and access behavior.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Reached Profile after sign-in and failed as expected because the redesigned heading was absent. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Checked employee and manager Profile at 390px and 1440px without horizontal scrolling. Verified the account fields, role-specific navigation, keyboard activation, and sign-out for both roles. Direct signed-out access and browser Back after sign-out returned to Sign in. Inspected all four viewport captures. No uncaught page exceptions were observed. The check used synthetic accounts and temporary SQLite data. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.

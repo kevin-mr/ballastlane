@@ -3,9 +3,11 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { AuthProfile, AuthService } from '../../core/auth/auth.service';
+import { LeaveHeader } from '../../shared/leave-header';
 
 @Component({
-  imports: [RouterLink],
+  host: { class: 'leave-page' },
+  imports: [RouterLink, LeaveHeader],
   templateUrl: './profile.html',
 })
 export class Profile {
