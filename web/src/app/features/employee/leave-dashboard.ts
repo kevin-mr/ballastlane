@@ -6,13 +6,14 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { LeaveApi, LeaveRequest } from '../../core/api/leave-api';
 import { findNextApprovedLeave, formatLeaveDates } from '../../shared/leave-display';
+import { LeaveHeader } from '../../shared/leave-header';
 import { createLeaveForm, LeaveFormFields } from './leave-form-fields';
 
 const initialLeaveDays = 20;
 
 @Component({
-  host: { class: 'leave-dashboard' },
-  imports: [ReactiveFormsModule, RouterLink, LeaveFormFields],
+  host: { class: 'leave-page' },
+  imports: [ReactiveFormsModule, RouterLink, LeaveFormFields, LeaveHeader],
   templateUrl: './leave-dashboard.html',
 })
 export class LeaveDashboard {

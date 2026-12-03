@@ -204,3 +204,20 @@ There were no API, authorization, or persistence changes. The browser workflow u
 | `git diff --check` | Whitespace checks passed. |
 
 Human implementation review is pending. No commit was created.
+
+## Employee request detail redesign · December 3, 2026
+
+The user approved implementing Employee request detail on `ui-redesign`. Codex adapted the Stitch desktop, mobile, edit, and withdrawal frames for FR-04, FR-05, and FR-09. The detail screen reuses the My leave date formatter, status badge, layout, and form fields. Both employee pages now share the same header component. The detail view keeps the saved request visible during editing and confirmation. It shows action feedback and the reload control beside the draft. Finalized requests render as details only.
+
+The existing validators, route guards, API payloads, request versions, and ownership checks continue to handle the workflow. The browser test used isolated loopback hosts and temporary SQLite data with synthetic accounts.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Failed as expected because the redesigned detail page heading was absent. |
+| `npm run build -- --configuration production` from `web/` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed. Node emitted the existing module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | At 390px and 1440px, the redesigned screen fit without horizontal scrolling. Checked navigation from My leave, prefilled fields and reason count, validation, successful save, withdrawal cancellation and confirmation, unchanged leave balance after withdrawal, finalized read-only view, and signed-out redirect. A separate API session updated the request while the editor was open. The browser preserved the stale draft, disabled saving, and displayed the latest request after reload. A 500-character unbroken reason fit the mobile layout. No uncaught page exceptions were observed. Reviewed captures of both viewports and both inline action states. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.

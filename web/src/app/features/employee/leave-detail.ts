@@ -4,10 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LeaveApi, LeaveRequest } from '../../core/api/leave-api';
+import { formatLeaveDates } from '../../shared/leave-display';
+import { LeaveHeader } from '../../shared/leave-header';
 import { createLeaveForm, LeaveFormFields } from './leave-form-fields';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, LeaveFormFields],
+  host: { class: 'leave-page' },
+  imports: [ReactiveFormsModule, RouterLink, LeaveFormFields, LeaveHeader],
   templateUrl: './leave-detail.html',
 })
 export class LeaveDetail {
@@ -24,6 +27,7 @@ export class LeaveDetail {
   protected readonly busy = signal(false);
   protected readonly reloadRequired = signal(false);
   protected readonly form = createLeaveForm(inject(FormBuilder));
+  protected readonly formatLeaveDates = formatLeaveDates;
 
   constructor() {
     this.load();
