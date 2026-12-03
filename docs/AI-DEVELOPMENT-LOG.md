@@ -340,3 +340,16 @@ The user approved a reviewer-first README, easy setup, start and test commands, 
 | Repository audit | Local Markdown targets resolved. No symlinks or generated files were found among candidate changes. `git diff --check HEAD` passed. |
 
 The launcher and Zsh instructions were exercised on macOS arm64. Windows PowerShell and Linux were not run. Human review is pending.
+
+## Per-tab sign-in persistence · December 3, 2026
+
+The user approved restoring sign-in after refresh while supporting separate employee and manager sessions in the same browser. Codex updated the Angular auth service to save the existing token and expiration in `sessionStorage`, remove invalid or expired values, clear the current tab on sign-out, and continue in memory if browser storage is blocked. Both APIs still enforce the 30-minute expiry and role authorization. The existing interceptor sends the token only to the configured API origins.
+
+| Check | Observed result |
+| --- | --- |
+| Two-tab Opera check against the baseline | After each account reached its role-specific page, refreshing both tabs returned both to sign-in and failed the expected persistence check. |
+| Same browser workflow with the update | Both tabs retained their roles after refresh. Employee sign-out left the manager signed in. Expired and malformed stored values were cleared on protected navigation. With storage blocked, sign-in worked in memory and refresh returned to sign-in. |
+| `node scripts/review.mjs test` | All 64 backend tests and both frontend tests passed. Node reported the existing module-type warning. |
+| `npm --prefix web run build -- --configuration production` and `git diff --check` | Angular production build and whitespace checks passed. |
+
+Human review is pending.

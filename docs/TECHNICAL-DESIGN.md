@@ -5,7 +5,7 @@
 - .NET 10 LTS / C# / ASP.NET Core MVC controller-based Web API: assessment-aligned, mature tooling and typed HTTP contracts.
 - Two API hosts (Leave.Api and Auth.Api): Shared application/infrastructure and database; not independent microservices.
 - EF Core with SQLite: relational constraints, transactions, migrations and easy local setup. SQLite write concurrency is limited; appropriate for a small demo.
-- ASP.NET Core Identity password hashing/user management and JWT bearer authentication: avoid custom password storage; shared issuer/audience/signing configuration, short-lived tokens, no real secrets in Git. Use in-memory token storage on the frontend for MVP.
+- ASP.NET Core Identity handles passwords and user management. Both APIs validate bearer tokens using shared issuer, audience, and local signing settings. Access tokens expire after 30 minutes. The frontend uses tab-scoped `sessionStorage` to restore sign-in after a refresh.
 - Angular + TypeScript + Angular CLI: structured component-based SPA with built-in dependency injection, routing, reactive forms and HttpClient. Use standalone components, feature-based organization, services and local signals where useful; no NgRx required.
 - Tailwind CSS: utility-first styling for simple responsive layouts, reducing custom CSS and avoiding a UI component library. Trade-off: long utility lists can reduce template readability; prefer semantic markup and small custom CSS rules when clearer.
 - xUnit, test doubles and SQLite relational tests: isolate business rules and controller behavior, verify persistence against actual database semantics. Add focused HTTP integration tests for authorization and approval concurrency.
@@ -33,7 +33,7 @@ Leave.Api: GET/POST /api/leave-requests, GET/PUT/DELETE /api/leave-requests/{id}
 
 ## Frontend organization
 
-Use core/auth and core/api for authentication and HTTP services; features/auth, features/employee and features/manager for pages and forms; shared for reusable UI. Configure both API base URLs and explicit development CORS origins. Use reactive forms for validation and accessible responsive layouts. In-memory tokens require login after refresh; never rely on route guards for API authorization.
+Use core/auth and core/api for authentication and HTTP services; features/auth, features/employee and features/manager for pages and forms; shared for reusable UI. Configure both API base URLs and explicit development CORS origins. Use reactive forms for validation and accessible responsive layouts. The auth service restores the token and expiry from the current tab and clears them on sign-out or when it encounters an expired session. It falls back to memory if the browser blocks storage. JavaScript on the app's origin can read the stored token. The APIs enforce access independently of route guards.
 
 ## Testing and trade-offs
 

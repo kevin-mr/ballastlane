@@ -32,6 +32,8 @@ Use the password `LeaveDemo2026!` for all three accounts in a fresh demo databas
 
 These are local demo credentials. Setup can be rerun and preserves existing passwords, balances, edits, decisions, and withdrawals. If you created the accounts with an earlier version, use their existing passwords or follow the reset instructions in the manual guide.
 
+To use both roles during a review, open the app in two fresh tabs and sign in separately. Each tab keeps its own sign-in across page refreshes for up to 30 minutes from login.
+
 ## Run the tests
 
 From the repository root, run both suites with one command. The app can be stopped while tests are running.
