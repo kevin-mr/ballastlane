@@ -17,6 +17,7 @@ export function createLeaveForm(builder: FormBuilder) {
 })
 export class LeaveFormFields {
   readonly form = input.required<ReturnType<typeof createLeaveForm>>();
+  readonly showReasonCount = input(false);
 }
 
 function validateReason(control: AbstractControl<string>) {

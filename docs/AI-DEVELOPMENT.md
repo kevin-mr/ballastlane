@@ -188,3 +188,19 @@ Codex added development-only OpenAPI documents to both hosts, including bearer s
 | Repository audit and visibility | Whitespace and candidate file checks passed. The audit covered 106 files for symlinks, generated outputs, SQLite files and common credential patterns. An unauthenticated GitHub API response confirmed the repository was public. |
 
 Local delivery verification is complete. Human implementation review, the S5 commit, and submission remain pending. The required 12-hour public window begins at submission.
+
+## My leave redesign · December 3, 2026
+
+The user approved implementing the My leave screen from the existing Stitch project. Codex adapted the desktop and mobile layouts into the Angular dashboard. The page uses the existing balance, request list, and reactive form. The balance meter uses the 20-day allowance in BR-02. The next approved leave is selected by start date using the La Paz business date. Date-only values are formatted in UTC to preserve their calendar dates. The reason counter uses trimmed length, as the validator does. Styles for the wider shell and warm-white form are scoped to My leave.
+
+There were no API, authorization, or persistence changes. The browser workflow used both real API hosts, a fresh temporary SQLite database, synthetic accounts, and isolated loopback ports. Early browser harness attempts had naming conflicts in the temporary script. A sandboxed .NET run could not open its local sockets. The corrected browser harness and the .NET suite ran successfully with local socket access.
+
+| Check | Observed result |
+| --- | --- |
+| `TZ=America/Los_Angeles node --test web/tests/leave-display.test.ts` | Before implementation, the test run failed because the helper module did not exist. After implementation, both tests passed, covering single-day and ranged dates, and upcoming approved leave at the La Paz midnight boundary. Node emitted a module-type warning for the TypeScript test file. |
+| `npm run build -- --configuration production` from `web/` | Angular production build passed. |
+| Both API hosts, production bundle, and headless Opera | At 390px and 1440px the dashboard fit without horizontal scrolling and the panels arranged as intended. The workflow verified a visible Tab focus indicator, required fields, reason counting and reset, request creation, overlap feedback, request detail navigation, and manager approval. Approval changed the employee balance from 19 to 17 and surfaced the two-day request as the next approved leave. No uncaught page exceptions were observed. Desktop and mobile captures were inspected. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.

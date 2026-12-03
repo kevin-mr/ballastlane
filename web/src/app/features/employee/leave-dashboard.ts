@@ -1,13 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { LeaveApi, LeaveRequest } from '../../core/api/leave-api';
+import { findNextApprovedLeave, formatLeaveDates } from '../../shared/leave-display';
 import { createLeaveForm, LeaveFormFields } from './leave-form-fields';
 
+const initialLeaveDays = 20;
+
 @Component({
+  host: { class: 'leave-dashboard' },
   imports: [ReactiveFormsModule, RouterLink, LeaveFormFields],
   templateUrl: './leave-dashboard.html',
 })
@@ -16,6 +20,10 @@ export class LeaveDashboard {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly balance = signal<number | null>(null);
   protected readonly requests = signal<LeaveRequest[] | null>(null);
+  protected readonly allowanceSegments = Array.from({ length: initialLeaveDays }, (_, day) => day);
+  protected readonly approvedDays = computed(() => initialLeaveDays - (this.balance() ?? initialLeaveDays));
+  protected readonly nextApprovedLeave = computed(() => findNextApprovedLeave(this.requests() ?? []));
+  protected readonly formatLeaveDates = formatLeaveDates;
   protected readonly loadError = signal('');
   protected readonly submitError = signal('');
   protected readonly notice = signal('');

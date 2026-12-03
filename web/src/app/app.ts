@@ -5,7 +5,7 @@ import { RouterOutlet } from '@angular/router';
   selector: 'app-root',
   imports: [RouterOutlet],
   template: `
-    <main class="mx-auto max-w-2xl px-6 py-12">
+    <main class="app-content mx-auto max-w-2xl px-6 py-12">
       <h1 class="text-3xl font-bold">Employee Leave Management</h1>
       <router-outlet />
     </main>
