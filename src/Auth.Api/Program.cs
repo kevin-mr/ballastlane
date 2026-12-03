@@ -11,6 +11,11 @@ public sealed class Program
         var seedManager = args is ["--seed-manager"];
         var seedDemo = args is ["--seed-demo"];
         var builder = WebApplication.CreateBuilder(seedManager || seedDemo ? [] : args);
+        if (seedDemo && !builder.Environment.IsDevelopment())
+        {
+            throw new InvalidOperationException("Demo data can only be seeded in Development.");
+        }
+
         builder.Services.AddControllers();
         builder.Services.AddLeavePersistence(builder.Configuration);
         builder.Services.AddIdentityUseCases();
@@ -37,16 +42,10 @@ public sealed class Program
             await using var scope = seedApp.Services.CreateAsyncScope();
             if (seedDemo)
             {
-                var demoPassword = seedApp.Configuration["SeedDemo:Password"];
-                if (string.IsNullOrWhiteSpace(demoPassword))
-                {
-                    throw new InvalidOperationException("Set SeedDemo:Password before seeding demo data.");
-                }
-
                 var timeZone = TimeZoneInfo.FindSystemTimeZoneById(
                     seedApp.Configuration["Leave:BusinessTimeZone"]
                     ?? throw new InvalidOperationException("Leave:BusinessTimeZone is required."));
-                await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync(demoPassword, timeZone);
+                await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync(timeZone);
                 Console.WriteLine("Demo setup completed.");
                 return;
             }

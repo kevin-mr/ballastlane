@@ -2,11 +2,7 @@
 
 Status: Finalized MVP baseline.
 
-## Business context and informal user story
-
-A small company needs a central way to manage employee time-off requests instead of relying on scattered messages and manual balance tracking.
-
-As an employee, I want to submit, edit, withdraw and track my leave requests and see my remaining allowance, so that I can plan my time off. As a manager, I want to review pending requests and approve or reject them, so that leave decisions and balances are recorded consistently.
+[Business context and informal user story](INFORMAL_USER_STORY.md)
 
 ## MVP scope and functional requirements
 

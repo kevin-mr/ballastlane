@@ -13,8 +13,9 @@ public sealed class DemoSeeder(
     private const string SamEmail = "sam.employee@example.test";
     private const string AlexId = "demo-employee-alex";
     private const string SamId = "demo-employee-sam";
+    private const string DemoPassword = "LeaveDemo2026!";
 
-    public async Task SeedAsync(string password, TimeZoneInfo businessTimeZone,
+    public async Task SeedAsync(TimeZoneInfo businessTimeZone,
         CancellationToken cancellationToken = default)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
@@ -30,12 +31,12 @@ public sealed class DemoSeeder(
                 throw new InvalidOperationException("A demo employee email is already in use outside the demo seed.");
             }
 
-            await managerSeeder.EnsureManagerAsync(ManagerEmail, password);
+            await managerSeeder.EnsureManagerAsync(ManagerEmail, DemoPassword);
             await transaction.CommitAsync(cancellationToken);
             return;
         }
 
-        var manager = await managerSeeder.EnsureManagerAsync(ManagerEmail, password);
+        var manager = await managerSeeder.EnsureManagerAsync(ManagerEmail, DemoPassword);
         var now = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, businessTimeZone).DateTime);
         var (pendingDate, reviewedDate) = SelectDates(today);
@@ -45,9 +46,9 @@ public sealed class DemoSeeder(
         var rejected = CreateRequest(SamId, reviewedDate, "Personal plans", today, now);
         rejected.Decide(LeaveDecision.Reject, manager.Id, now);
 
-        await CreateEmployeeAsync(AlexId, AlexEmail, "Alex Rivera", password,
+        await CreateEmployeeAsync(AlexId, AlexEmail, "Alex Rivera",
             AuthService.InitialLeaveDays - approved.BusinessDays);
-        await CreateEmployeeAsync(SamId, SamEmail, "Sam Vega", password, AuthService.InitialLeaveDays);
+        await CreateEmployeeAsync(SamId, SamEmail, "Sam Vega", AuthService.InitialLeaveDays);
         database.LeaveRequests.AddRange(
             approved, rejected,
             CreateRequest(AlexId, pendingDate, "Annual leave", today, now),
@@ -56,7 +57,7 @@ public sealed class DemoSeeder(
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private async Task CreateEmployeeAsync(string id, string email, string name, string password, int balance)
+    private async Task CreateEmployeeAsync(string id, string email, string name, int balance)
     {
         var employee = new ApplicationUser
         {
@@ -66,7 +67,7 @@ public sealed class DemoSeeder(
             Email = email,
             RemainingLeaveDays = balance
         };
-        EnsureSuccess(await users.CreateAsync(employee, password));
+        EnsureSuccess(await users.CreateAsync(employee, DemoPassword));
         EnsureSuccess(await users.AddToRoleAsync(employee, UserRoles.Employee));
     }
 
