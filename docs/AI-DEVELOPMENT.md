@@ -238,3 +238,20 @@ Manager authorization and decision handling continue through the existing guard 
 | `git diff --check` | Whitespace checks passed. |
 
 Human implementation review is pending. No commit was created.
+
+## Manager request detail redesign · December 3, 2026
+
+The user approved implementing Manager request detail on `ui-redesign` for FR-06, FR-07, and FR-09. Codex adapted the desktop, mobile, approval, and rejection Stitch frames. The screen reuses the shared shell, date formatter, status badges, and action styles. The confirmation copy uses the request's business-day count and employee name. The existing component sends the request version, preserves UTC review timestamps, and handles stale decisions through the reload action.
+
+The browser checks used both API hosts, a fresh temporary SQLite database, and synthetic accounts. After an employee updated the pending request through a second session, the stale approval showed the reload action and left the balance at 19 days. Reload showed the revised request. A fresh approval deducted one day. Rejection left the second employee's balance at 20 days. The employee's direct approval attempt returned 403.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | After updating the harness row selector for the redesigned list, the check reached the existing detail page and failed on the absent redesigned heading. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Verified desktop at 1440px and mobile at 390px without horizontal scrolling. Checked both inline confirmations, cancellation, conflict reload, balance outcomes, read-only finalized requests with UTC review timestamps, and signed-out redirect. Inspected all four visual captures. One interim assertion matched the timestamp label's source casing instead of its uppercase rendering. The corrected run passed with no uncaught page exceptions. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.
