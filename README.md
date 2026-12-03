@@ -3,7 +3,6 @@
 A small company uses this app to handle time off in one place. Employees can submit, edit, withdraw, and track their own requests and see their remaining annual leave. Managers can review requests across the team and approve or reject them. Approval deducts the requested business days from the employee's balance.
 
 - [Business context and informal user story](docs/INFORMAL_USER_STORY.md)
-- [How we used AI on this project](docs/AI-DEVELOPMENT.md)
 
 ## Quick start
 
@@ -57,3 +56,9 @@ The backend suite covers the leave rules, HTTP access controls, SQLite persisten
 | Check role boundaries | Employees see their own requests. The manager can review requests across the team. When calling the API directly, an employee's attempt to approve a request returns `403`, and reading another employee's request returns `404`. |
 
 For API review, the development OpenAPI documents describe the routes for [authentication](http://localhost:5100/openapi/v1.json) and [leave management](http://localhost:5200/openapi/v1.json). The [formal requirements](docs/REQUIREMENTS.md) list the full acceptance criteria and business rules.
+
+## Technical review
+
+- [Clean Architecture](docs/CLEAN-ARCHITECTURE.md) describes the project structure, layer responsibilities, and dependency direction.
+- [Test-driven development](docs/TDD.md) describes how we turned requirements into failing tests, implemented the behavior, and verified the result.
+- [AI-assisted development](docs/AI-DEVELOPMENT.md) describes how we scoped prompts, approved implementation slices, and reviewed AI-generated changes.

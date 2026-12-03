@@ -353,3 +353,7 @@ The user approved restoring sign-in after refresh while supporting separate empl
 | `npm --prefix web run build -- --configuration production` and `git diff --check` | Angular production build and whitespace checks passed. |
 
 Human review is pending.
+
+## Technical review documentation · December 3, 2026
+
+The user approved separate guides to how the project applies Clean Architecture and test-driven development. Codex checked the layer responsibilities against the source and project files and used the recorded S2 failures and passing rerun for the TDD example. The README now points to both guides and the existing AI-assisted development overview. Verification checked all 18 local links across the README and the two guides, the directory tree, all seven direct project references in the diagram, and the S2 evidence. `git diff --check` passed. Human review is pending.
