@@ -61,4 +61,7 @@ For API review, the development OpenAPI documents describe the routes for [authe
 
 - [Clean Architecture](docs/CLEAN-ARCHITECTURE.md) describes the project structure, layer responsibilities, and dependency direction.
 - [Test-driven development](docs/TDD.md) describes how we turned requirements into failing tests, implemented the behavior, and verified the result.
-- [AI-assisted development](docs/AI-DEVELOPMENT.md) describes how we scoped prompts, approved implementation slices, and reviewed AI-generated changes.
+
+## GenAI exercise
+
+We used OpenAI Codex to assist with implementation and testing. For details on how we used it, see the [AI development overview](docs/AI-DEVELOPMENT.md) · [AI development log](docs/AI-DEVELOPMENT-LOG.md)
