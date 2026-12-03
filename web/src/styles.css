@@ -156,6 +156,14 @@
   border-color: #a75a65;
 }
 
+.auth-card {
+  @apply mx-auto mt-3 mb-10 w-[calc(100%-2rem)] max-w-md rounded-lg border p-6 sm:mt-16 sm:p-8;
+}
+
+.auth-switch-link {
+  @apply mx-auto mt-5 block w-fit py-1.5 text-sm font-medium underline underline-offset-4 hover:text-neutral-600 sm:mx-0;
+}
+
 @media (min-width: 48rem) {
   .leave-summary > :first-child {
     border-start-end-radius: 0;

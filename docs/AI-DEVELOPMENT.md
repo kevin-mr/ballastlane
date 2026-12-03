@@ -285,3 +285,18 @@ The user approved implementing the Stitch Sign in design on `ui-redesign` for FR
 | `git diff --check` | Whitespace checks passed. |
 
 Human implementation review is pending. No commit was created.
+
+## Create an employee account redesign · December 3, 2026
+
+The user approved implementing the final Stitch screen on `ui-redesign` for FR-01, FR-08, and FR-09. Codex adapted one responsive registration template. Registration and Sign in now share the centered authentication card and secondary link styles. The new view preserves the existing field names, required and length checks, autofill attributes, password guidance, API error messages, and redirect to Sign in. The existing submitting signal displays “Creating account…” during a request. The backend still assigns the Employee role and initial 20-day allowance under BR-01 and BR-02.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Reached registration from Sign in and failed as expected because the redesigned heading was absent. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing frontend tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Verified registration at 390px and 1440px without horizontal scrolling. Checked labels, autofill attributes, keyboard focus, blank and short-password validation, server rejection of a weak password and a duplicate email, disabled submit during a delayed request, and recovery from a browser-blocked request. A new account returned to Sign in, landed on the Employee profile after login, and showed an empty leave list with 20 business days remaining. Reran the existing Sign in browser checks after sharing the layout styles. Inspected both registration viewport captures. No uncaught page exceptions were observed. The checks used synthetic accounts and temporary SQLite data. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+All seven approved screen designs are implemented on the branch. Human review of this slice is pending. No commit was created.
