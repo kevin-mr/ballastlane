@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -11,10 +11,14 @@ import { RouterLink } from '@angular/router';
           <span class="leave-calendar-mark" aria-hidden="true"></span>
           Leave Management
         </span>
-        <a class="py-1.5 text-sm text-neutral-400 hover:text-white hover:underline"
-           routerLink="/profile">Profile</a>
+        @if (showProfile()) {
+          <a class="py-1.5 text-sm text-neutral-400 hover:text-white hover:underline"
+             routerLink="/profile">Profile</a>
+        }
       </div>
     </header>
   `,
 })
-export class LeaveHeader {}
+export class LeaveHeader {
+  readonly showProfile = input(true);
+}

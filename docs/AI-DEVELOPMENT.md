@@ -221,3 +221,20 @@ The existing validators, route guards, API payloads, request versions, and owner
 | `git diff --check` | Whitespace checks passed. |
 
 Human implementation review is pending. No commit was created.
+
+## Manager review list redesign · December 3, 2026
+
+The user approved implementing the manager review list on `ui-redesign` for FR-06 and FR-09. Codex adapted the Stitch desktop and phone designs to one Angular table that stacks its cells on narrow screens. It reuses the employee pages’ shell, date formatter, and status badge. The pending and total counts come from the loaded request list. Each request has one keyboard-accessible link with the employee, date, and status in its accessible name. Desktop column headings remain available to assistive technology on mobile. The list uses the existing API order, with pending requests first, and retains loading, empty, and error states.
+
+Manager authorization and decision handling continue through the existing guard and APIs. The redesigned list is read-only and opens the existing request detail. Browser verification used isolated loopback hosts and temporary SQLite data.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Failed as expected because the redesigned manager list heading was absent. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Verified the table at 1440px and stacked rows at 390px without horizontal scrolling. Checked readable dates, pending-first order, Enter-key and whole-row navigation, and signed-out redirect. Approving a request through the existing detail screen reduced pending from two to one and kept the total at four on return. Reviewed both viewport captures. No uncaught page exceptions were observed. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.

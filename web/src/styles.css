@@ -174,3 +174,35 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
   }
 }
+
+.review-row-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+@media (width < 48rem) {
+  /* Explicit table roles in the template preserve row and column associations when stacked. */
+  .review-table,
+  .review-table tbody {
+    display: block;
+  }
+
+  .review-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .25rem .75rem;
+    padding: 1rem;
+  }
+
+  .review-row-status {
+    grid-area: 1 / 2 / span 3;
+    align-self: center;
+  }
+}
+
+@media (min-width: 48rem) {
+  .review-table td {
+    padding: 1rem 1.25rem;
+  }
+}
