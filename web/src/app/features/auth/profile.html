@@ -1,29 +1,42 @@
-<section class="mt-8 max-w-md">
-  <h2 class="text-xl font-semibold">Your profile</h2>
-  @if (profile(); as user) {
-    <dl class="mt-4 space-y-2">
-      <div>
-        <dt class="font-semibold">Name</dt>
-        <dd>{{ user.name }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Email</dt>
-        <dd>{{ user.email }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Role</dt>
-        <dd>{{ user.role }}</dd>
-      </div>
-    </dl>
-    @if (user.role === 'Employee') {
-      <a class="mt-4 block text-blue-700 underline" routerLink="/leave-requests">View my leave</a>
-    } @else if (user.role === 'Manager') {
-      <a class="mt-4 block text-blue-700 underline" routerLink="/manager/leave-requests">Review leave requests</a>
+<app-leave-header [showProfile]="false" />
+
+<section class="mx-auto max-w-7xl px-4 pt-4 pb-10 sm:px-6 sm:pt-6" aria-labelledby="profile-heading">
+  <h1 id="profile-heading" class="text-3xl font-bold tracking-tight sm:text-4xl">Your profile</h1>
+
+  @let user = profile();
+  <div class="leave-workspace mt-6 grid items-start gap-5">
+    @if (user) {
+      <dl class="leave-panel min-w-0 space-y-5 p-4 sm:p-6">
+        <div>
+          <dt class="sr-only">Name</dt>
+          <dd class="text-2xl font-semibold tracking-tight break-words">{{ user.name }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">Email</dt>
+          <dd class="mt-1 break-words">{{ user.email }}</dd>
+        </div>
+        <div>
+          <dt class="sr-only">Role</dt>
+          <dd class="inline-block rounded border border-neutral-700 bg-neutral-800 px-2.5 py-1 text-sm">{{ user.role }}</dd>
+        </div>
+      </dl>
+    } @else if (error()) {
+      <p class="leave-panel p-4 text-rose-200" role="alert">{{ error() }}</p>
+    } @else {
+      <p class="leave-panel p-4 text-neutral-300" role="status">Loading profile…</p>
     }
-  } @else if (error()) {
-    <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
-  } @else {
-    <p class="mt-4" role="status">Loading profile…</p>
-  }
-  <button class="mt-4 rounded border border-slate-400 px-4 py-2" type="button" (click)="logout()">Sign out</button>
+
+    <section class="leave-composer min-w-0 space-y-3 rounded-lg border p-4 sm:p-6" aria-label="Account actions">
+      @if (user?.role === 'Employee') {
+        <a class="leave-action-primary flex items-center justify-between gap-3" routerLink="/leave-requests">
+          View my leave <span aria-hidden="true">→</span>
+        </a>
+      } @else if (user?.role === 'Manager') {
+        <a class="leave-action-primary flex items-center justify-between gap-3" routerLink="/manager/leave-requests">
+          Review leave requests <span aria-hidden="true">→</span>
+        </a>
+      }
+      <button class="leave-action-secondary" type="button" (click)="logout()">Sign out</button>
+    </section>
+  </div>
 </section>

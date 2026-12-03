@@ -1,5 +1,5 @@
-<div class="grid gap-4 sm:grid-cols-2">
-  <div>
+<div class="leave-date-fields grid gap-4 sm:grid-cols-2">
+  <div class="min-w-0">
     <label class="block" for="start-date">Start date</label>
     <input class="w-full rounded border border-slate-400 p-2" id="start-date" type="date"
            [formControl]="form().controls.startDate" required aria-describedby="start-date-error"
@@ -10,7 +10,7 @@
       }
     </p>
   </div>
-  <div>
+  <div class="min-w-0">
     <label class="block" for="end-date">End date</label>
     <input class="w-full rounded border border-slate-400 p-2" id="end-date" type="date"
            [formControl]="form().controls.endDate" required aria-describedby="end-date-error"
@@ -27,8 +27,13 @@
   <textarea class="w-full rounded border border-slate-400 p-2" id="reason" rows="3"
             [formControl]="form().controls.reason" required aria-describedby="reason-help"
             [attr.aria-invalid]="form().controls.reason.touched && form().controls.reason.invalid"></textarea>
-  <p id="reason-help" class="text-sm"
-     [class.text-red-700]="form().controls.reason.touched && form().controls.reason.invalid">
-    Enter a reason between 1 and 500 characters.
-  </p>
+  <div class="flex flex-wrap justify-between gap-x-2">
+    <p id="reason-help" class="text-sm"
+       [class.text-red-700]="form().controls.reason.touched && form().controls.reason.invalid">
+      Enter a reason between 1 and 500 characters.
+    </p>
+    @if (showReasonCount()) {
+      <span class="font-mono text-sm tabular-nums" aria-hidden="true">{{ form().controls.reason.value.trim().length }}/500</span>
+    }
+  </div>
 </div>

@@ -1,65 +1,81 @@
-<section class="mt-8">
-  <a class="text-blue-700 underline" routerLink="/manager/leave-requests">Back to review list</a>
-  <h2 class="mt-4 text-xl font-semibold">Review leave request</h2>
+<app-leave-header [showProfile]="false" />
+
+<section class="mx-auto max-w-7xl px-4 pt-4 pb-10 sm:px-6 sm:pt-6" aria-labelledby="manager-detail-heading">
+  <a class="inline-flex items-center gap-2 py-1.5 text-sm text-neutral-400 hover:text-white hover:underline"
+     routerLink="/manager/leave-requests"><span aria-hidden="true">←</span> Back to review list</a>
+  <h1 id="manager-detail-heading" class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Review leave request</h1>
 
   @if (request(); as item) {
-    <dl class="mt-4 space-y-3">
-      <div>
-        <dt class="font-semibold">Employee</dt>
-        <dd>{{ item.employeeName }} ({{ item.employeeEmail }})</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Dates</dt>
-        <dd>{{ item.startDate }} to {{ item.endDate }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Business days</dt>
-        <dd>{{ item.businessDays }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Status</dt>
-        <dd>{{ item.status }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Reason</dt>
-        <dd class="whitespace-pre-wrap break-words">{{ item.reason }}</dd>
-      </div>
-      @if (item.reviewedAt) {
-        <div>
-          <dt class="font-semibold">Reviewed at</dt>
-          <dd>{{ item.reviewedAt | date:'medium':'UTC' }} UTC</dd>
-        </div>
-      }
-    </dl>
-    @if (notice()) {
-      <p class="mt-4" role="status">{{ notice() }}</p>
-    }
-    @if (reloadRequired()) {
-      <button class="mt-4 rounded border border-slate-400 px-4 py-2" type="button" (click)="load()">
-        Reload request
-      </button>
-    } @else if (item.status === 'Pending') {
-      <div class="mt-5 flex flex-wrap gap-2">
-        @if (decision(); as choice) {
-          <button class="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-60"
-                  type="button" [disabled]="saving()" (click)="submit(item, choice)">
-            {{ choice === 'approve' ? 'Confirm approval' : 'Confirm rejection' }}
-          </button>
-          <button class="rounded border border-slate-400 px-4 py-2"
-                  type="button" [disabled]="saving()" (click)="decision.set(null)">Cancel</button>
-        } @else {
-          <button class="rounded bg-blue-700 px-4 py-2 text-white" type="button"
-                  (click)="decision.set('approve')">Approve</button>
-          <button class="rounded border border-red-700 px-4 py-2 text-red-700" type="button"
-                  (click)="decision.set('reject')">Reject</button>
+    @let employee = item.employeeName ?? 'Employee';
+    @let duration = item.businessDays === 1 ? 'business day' : 'business days';
+    <div class="leave-workspace mt-6 grid items-start gap-5">
+      <div class="leave-panel manager-request-summary min-w-0 p-4 sm:p-6">
+        <dl class="grid grid-cols-6 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4">
+          <div class="col-span-4 min-w-0 sm:col-span-full sm:border-b sm:border-neutral-700 sm:pb-5">
+            <dt class="sr-only">Employee</dt>
+            <dd class="text-xl font-semibold tracking-tight break-words sm:text-2xl">{{ employee }}</dd>
+            @if (item.employeeEmail; as email) {
+              <dd class="mt-1 text-sm break-words text-neutral-400">{{ email }}</dd>
+            }
+          </div>
+          <div class="max-sm:col-span-3">
+            <dt class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">Dates</dt>
+            <dd class="mt-1 text-sm font-medium">{{ formatLeaveDates(item.startDate, item.endDate) }}</dd>
+          </div>
+          <div class="max-sm:col-span-3">
+            <dt class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">Duration</dt>
+            <dd class="mt-1 font-mono text-sm">{{ item.businessDays }} {{ duration }}</dd>
+          </div>
+          <div class="max-sm:col-span-2 max-sm:col-start-5 max-sm:row-start-1 max-sm:justify-self-end">
+            <dt class="sr-only text-xs font-semibold tracking-wide text-neutral-400 uppercase sm:not-sr-only">Status</dt>
+            <dd class="leave-status mt-1" [attr.data-status]="item.status">{{ item.status }}</dd>
+          </div>
+          <div class="col-span-full rounded-md bg-neutral-800/60 p-4">
+            <dt class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">Reason</dt>
+            <dd class="mt-2 whitespace-pre-wrap break-words">{{ item.reason }}</dd>
+          </div>
+          @if (item.reviewedAt) {
+            <div class="col-span-full border-t border-neutral-700 pt-4">
+              <dt class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">Reviewed at</dt>
+              <dd class="mt-1 text-sm text-neutral-300">{{ item.reviewedAt | date:'medium':'UTC' }} UTC</dd>
+            </div>
+          }
+        </dl>
+        @if (notice()) {
+          <p class="mt-4 rounded-md border border-neutral-700 p-3 text-sm" role="status">{{ notice() }}</p>
         }
       </div>
-    }
-  } @else if (!error()) {
-    <p class="mt-4" role="status">Loading leave request…</p>
-  }
 
-  @if (error()) {
-    <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
+      @if (item.status === 'Pending' || reloadRequired()) {
+        <section class="leave-composer min-w-0 space-y-3 rounded-lg border p-4 sm:p-6" aria-label="Review decision">
+          @if (error()) {
+            <p class="rounded border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900" role="alert">{{ error() }}</p>
+          }
+          @if (reloadRequired()) {
+            <button class="leave-action-secondary" type="button" (click)="load()">Reload request</button>
+          } @else if (decision(); as choice) {
+            <h2 class="text-xl font-semibold tracking-tight">{{ choice === 'approve' ? 'Approve this request?' : 'Reject this request?' }}</h2>
+            @if (choice === 'approve') {
+              <p class="text-sm text-neutral-700">This deducts {{ item.businessDays }} {{ duration }} from {{ item.employeeName ?? 'the employee' }}’s leave balance.</p>
+            } @else {
+              <p class="text-sm text-neutral-700">{{ item.employeeName ?? 'The employee' }}’s leave balance will stay the same.</p>
+            }
+            <button class="leave-action-primary" [class.leave-action-destructive]="choice === 'reject'"
+                    type="button" [disabled]="saving()" (click)="submit(item, choice)">
+              {{ choice === 'approve' ? 'Confirm approval' : 'Confirm rejection' }}
+            </button>
+            <button class="leave-action-secondary" type="button" [disabled]="saving()" (click)="decision.set(null)">Cancel</button>
+          } @else {
+            <h2 class="text-xl font-semibold tracking-tight">Review decision</h2>
+            <button class="leave-action-primary" type="button" (click)="decision.set('approve')">Approve</button>
+            <button class="leave-action-secondary" type="button" (click)="decision.set('reject')">Reject</button>
+          }
+        </section>
+      }
+    </div>
+  } @else if (error()) {
+    <p class="leave-panel mt-6 p-4 text-rose-200" role="alert">{{ error() }}</p>
+  } @else {
+    <p class="leave-panel mt-6 p-4 text-neutral-300" role="status">Loading leave request…</p>
   }
 </section>

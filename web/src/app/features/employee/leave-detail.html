@@ -1,74 +1,70 @@
-<section class="mt-8">
-  <a class="text-blue-700 underline" routerLink="/leave-requests">Back to my leave</a>
-  <h2 class="mt-4 text-xl font-semibold">Leave request details</h2>
+<app-leave-header />
+
+<section class="mx-auto max-w-7xl px-4 pt-4 pb-10 sm:px-6 sm:pt-6" aria-labelledby="leave-detail-heading">
+  <a class="inline-flex items-center gap-2 py-1.5 text-sm text-neutral-400 hover:text-white hover:underline"
+     routerLink="/leave-requests"><span aria-hidden="true">←</span> Back to my leave</a>
+  <h1 id="leave-detail-heading" class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Leave request details</h1>
+
   @if (request(); as item) {
-    <dl class="mt-4 space-y-3">
-      <div>
-        <dt class="font-semibold">Dates</dt>
-        <dd>{{ item.startDate }} to {{ item.endDate }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Business days</dt>
-        <dd>{{ item.businessDays }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Status</dt>
-        <dd>{{ item.status }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Reason</dt>
-        <dd class="whitespace-pre-wrap break-words">{{ item.reason }}</dd>
-      </div>
-    </dl>
-    @if (actionError()) {
-      <p class="mt-4 text-red-700" role="alert">{{ actionError() }}</p>
-    }
-    @if (notice()) {
-      <p class="mt-4" role="status">{{ notice() }}</p>
-    }
-    @if (reloadRequired()) {
-      <button class="mt-3 rounded border border-slate-400 px-4 py-2" type="button" (click)="load()">
-        Reload request
-      </button>
-    }
-    @if (item.status === 'Pending') {
-      @if (editing()) {
-        <form class="mt-6 max-w-md space-y-4" [formGroup]="form" (ngSubmit)="save(item)">
-          <h3 class="text-lg font-semibold">Edit request</h3>
-          <app-leave-form-fields [form]="form" />
-          <div class="flex flex-wrap gap-2">
-            <button class="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-60"
-                    type="submit" [disabled]="busy() || reloadRequired()">Save changes</button>
-            <button class="rounded border border-slate-400 px-4 py-2"
-                    type="button" [disabled]="busy()" (click)="cancelChange()">Cancel</button>
+    <div class="leave-workspace mt-6 grid items-start gap-5">
+      <div class="leave-panel leave-detail-summary min-w-0 p-4 sm:p-6">
+        <dl class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div>
+            <dt class="sr-only">Leave dates</dt>
+            <dd class="text-xl font-semibold tracking-tight sm:text-2xl">{{ formatLeaveDates(item.startDate, item.endDate) }}</dd>
           </div>
-        </form>
-      } @else if (confirmingWithdrawal()) {
-        <section class="mt-6" aria-labelledby="withdraw-heading">
-          <h3 id="withdraw-heading" class="text-lg font-semibold">Withdraw this request?</h3>
-          <p class="mt-1">This removes the pending request from your list.</p>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button class="rounded bg-red-700 px-4 py-2 text-white disabled:opacity-60"
-                    type="button" [disabled]="busy() || reloadRequired()" (click)="withdraw(item)">
-              Confirm withdrawal
-            </button>
-            <button class="rounded border border-slate-400 px-4 py-2"
-                    type="button" [disabled]="busy()" (click)="cancelChange()">Cancel</button>
+          <div>
+            <dt class="sr-only">Status</dt>
+            <dd class="leave-status" [attr.data-status]="item.status">{{ item.status }}</dd>
           </div>
-        </section>
-      } @else if (!reloadRequired()) {
-        <div class="mt-6 flex flex-wrap gap-2">
-          <button class="rounded border border-slate-400 px-4 py-2" type="button" (click)="beginEdit(item)">
-            Edit
-          </button>
-          <button class="rounded border border-red-700 px-4 py-2 text-red-700"
-                  type="button" (click)="beginWithdrawal()">Withdraw</button>
+          <div class="basis-full lg:ml-auto lg:basis-auto">
+            <dt class="sr-only">Duration</dt>
+            <dd class="font-mono text-sm text-neutral-400">{{ item.businessDays }} {{ item.businessDays === 1 ? 'business day' : 'business days' }}</dd>
+          </div>
+        </dl>
+        <div class="mt-5 rounded-md bg-neutral-800/60 p-4">
+          <h2 class="text-xs font-semibold tracking-wide text-neutral-400 uppercase">Reason</h2>
+          <p class="mt-2 whitespace-pre-wrap break-words">{{ item.reason }}</p>
         </div>
+      </div>
+
+      @if (item.status === 'Pending') {
+        <section class="leave-composer min-w-0 space-y-3 rounded-lg border p-4 sm:p-6" aria-label="Request actions">
+          @if (actionError()) {
+            <p class="rounded border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900" role="alert">{{ actionError() }}</p>
+          }
+          @if (notice()) {
+            <p class="rounded border border-neutral-300 bg-white p-3 text-sm" role="status">{{ notice() }}</p>
+          }
+          @if (reloadRequired()) {
+            <button class="leave-action-secondary" type="button" (click)="load()">Reload request</button>
+          }
+          @if (editing()) {
+            <h2 class="text-xl font-semibold tracking-tight">Edit request</h2>
+            <form class="space-y-4" [formGroup]="form" (ngSubmit)="save(item)">
+              <app-leave-form-fields [form]="form" [showReasonCount]="true" />
+              <div class="grid gap-2">
+                <button class="leave-action-primary" type="submit" [disabled]="busy() || reloadRequired()">Save changes</button>
+                <button class="leave-action-secondary" type="button" [disabled]="busy()" (click)="cancelChange()">Cancel</button>
+              </div>
+            </form>
+          } @else if (confirmingWithdrawal()) {
+            <h2 class="text-xl font-semibold tracking-tight">Withdraw this request?</h2>
+            <p class="text-sm text-neutral-700">This removes the pending request from your list.</p>
+            <button class="leave-action-primary leave-action-destructive" type="button"
+                    [disabled]="busy() || reloadRequired()" (click)="withdraw(item)">Confirm withdrawal</button>
+            <button class="leave-action-secondary" type="button" [disabled]="busy()" (click)="cancelChange()">Cancel</button>
+          } @else if (!reloadRequired()) {
+            <h2 class="text-xl font-semibold tracking-tight">Request actions</h2>
+            <button class="leave-action-primary" type="button" (click)="beginEdit(item)">Edit</button>
+            <button class="leave-action-secondary" type="button" (click)="beginWithdrawal()">Withdraw</button>
+          }
+        </section>
       }
-    }
+    </div>
   } @else if (error()) {
-    <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
+    <p class="leave-panel mt-6 p-4 text-rose-200" role="alert">{{ error() }}</p>
   } @else {
-    <p class="mt-4" role="status">Loading leave request…</p>
+    <p class="leave-panel mt-6 p-4 text-neutral-300" role="status">Loading leave request…</p>
   }
 </section>

@@ -1,23 +1,63 @@
-<section class="mt-8">
-  <a class="text-blue-700 underline" routerLink="/profile">Back to profile</a>
-  <h2 class="mt-4 text-xl font-semibold">Review leave requests</h2>
+<app-leave-header [showProfile]="false" />
+
+<section class="mx-auto max-w-7xl px-4 pt-4 pb-10 sm:px-6 sm:pt-6" aria-labelledby="manager-review-heading">
+  <a class="inline-flex items-center gap-2 py-1.5 text-sm text-neutral-400 hover:text-white hover:underline"
+     routerLink="/profile"><span aria-hidden="true">←</span> Back to profile</a>
+  <h1 id="manager-review-heading" class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Review leave requests</h1>
 
   @if (requests(); as items) {
-    <ul class="mt-3 divide-y divide-slate-200">
-      @for (item of items; track item.id) {
-        <li class="py-3">
-          <a class="font-semibold text-blue-700 underline" [routerLink]="['/manager/leave-requests', item.id]">
-            {{ item.employeeName }} · {{ item.startDate }} to {{ item.endDate }}
-          </a>
-          <p class="mt-1 text-sm text-slate-700">{{ item.status }} · {{ item.businessDays }} business days</p>
-        </li>
-      } @empty {
-        <li class="py-3">There are no leave requests to review.</li>
-      }
-    </ul>
+    <dl class="review-counts mt-6 grid max-w-lg grid-cols-2 gap-3 sm:gap-4">
+      <div class="leave-composer flex flex-col-reverse rounded-lg border p-4 sm:p-5">
+        <dt class="mt-1 text-sm text-neutral-700">Pending review</dt>
+        <dd class="text-3xl leading-none font-bold tabular-nums sm:text-4xl">{{ pendingCount() }}</dd>
+      </div>
+      <div class="leave-panel flex flex-col-reverse p-4 sm:p-5">
+        <dt class="mt-1 text-sm text-neutral-400">Total requests</dt>
+        <dd class="text-3xl leading-none font-bold tabular-nums sm:text-4xl">{{ items.length }}</dd>
+      </div>
+    </dl>
+
+    @if (items.length > 0) {
+      <div class="leave-panel mt-6">
+        <table class="review-table w-full table-fixed text-left" role="table" aria-label="Employee leave requests">
+          <thead class="sr-only text-xs tracking-wide text-neutral-400 uppercase md:not-sr-only" role="rowgroup">
+            <tr role="row">
+              <th scope="col" class="w-1/3 px-5 py-4 font-medium" role="columnheader">Employee</th>
+              <th scope="col" class="w-1/4 px-5 py-4 font-medium" role="columnheader">Leave dates</th>
+              <th scope="col" class="w-1/5 px-5 py-4 font-medium" role="columnheader">Business days</th>
+              <th scope="col" class="px-5 py-4 font-medium" role="columnheader">Status</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (item of items; track item.id) {
+              @let employee = item.employeeName ?? 'Employee';
+              @let dates = formatLeaveDates(item.startDate, item.endDate);
+              <tr class="relative border-t border-neutral-800 first:border-t-0 hover:bg-neutral-800 md:first:border-t" role="row">
+                <td class="min-w-0 break-words" role="cell">
+                  <a class="review-row-link font-semibold hover:underline" [routerLink]="['/manager/leave-requests', item.id]"
+                     [attr.aria-label]="employee + ', ' + dates + ', ' + item.status">{{ employee }}</a>
+                </td>
+                <td class="text-sm text-neutral-400" role="cell">{{ dates }}</td>
+                <td class="font-mono text-sm text-neutral-400 md:text-neutral-200" role="cell">
+                  {{ item.businessDays }}<span class="ml-1 md:hidden">{{ item.businessDays === 1 ? 'business day' : 'business days' }}</span>
+                </td>
+                <td class="review-row-status" role="cell">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="leave-status" [attr.data-status]="item.status">{{ item.status }}</span>
+                    <span class="text-xl leading-none text-neutral-400" aria-hidden="true">›</span>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="leave-panel mt-6 p-4 text-neutral-300" role="status">There are no leave requests to review.</p>
+    }
   } @else if (error()) {
-    <p class="mt-4 text-red-700" role="alert">{{ error() }}</p>
+    <p class="leave-panel mt-6 p-4 text-rose-200" role="alert">{{ error() }}</p>
   } @else {
-    <p class="mt-4" role="status">Loading leave requests…</p>
+    <p class="leave-panel mt-6 p-4 text-neutral-300" role="status">Loading leave requests…</p>
   }
 </section>

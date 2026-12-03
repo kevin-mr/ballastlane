@@ -4,9 +4,12 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LeaveApi, LeaveRequest } from '../../core/api/leave-api';
+import { formatLeaveDates } from '../../shared/leave-display';
+import { LeaveHeader } from '../../shared/leave-header';
 
 @Component({
-  imports: [DatePipe, RouterLink],
+  host: { class: 'leave-page' },
+  imports: [DatePipe, RouterLink, LeaveHeader],
   templateUrl: './review-detail.html',
 })
 export class ReviewDetail {
@@ -19,6 +22,7 @@ export class ReviewDetail {
   protected readonly notice = signal('');
   protected readonly saving = signal(false);
   protected readonly reloadRequired = signal(false);
+  protected readonly formatLeaveDates = formatLeaveDates;
 
   constructor() {
     this.load();

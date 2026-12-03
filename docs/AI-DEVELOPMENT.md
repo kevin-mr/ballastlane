@@ -188,3 +188,115 @@ Codex added development-only OpenAPI documents to both hosts, including bearer s
 | Repository audit and visibility | Whitespace and candidate file checks passed. The audit covered 106 files for symlinks, generated outputs, SQLite files and common credential patterns. An unauthenticated GitHub API response confirmed the repository was public. |
 
 Local delivery verification is complete. Human implementation review, the S5 commit, and submission remain pending. The required 12-hour public window begins at submission.
+
+## My leave redesign · December 3, 2026
+
+The user approved implementing the My leave screen from the existing Stitch project. Codex adapted the desktop and mobile layouts into the Angular dashboard. The page uses the existing balance, request list, and reactive form. The balance meter uses the 20-day allowance in BR-02. The next approved leave is selected by start date using the La Paz business date. Date-only values are formatted in UTC to preserve their calendar dates. The reason counter uses trimmed length, as the validator does. Styles for the wider shell and warm-white form are scoped to My leave.
+
+There were no API, authorization, or persistence changes. The browser workflow used both real API hosts, a fresh temporary SQLite database, synthetic accounts, and isolated loopback ports. Early browser harness attempts had naming conflicts in the temporary script. A sandboxed .NET run could not open its local sockets. The corrected browser harness and the .NET suite ran successfully with local socket access.
+
+| Check | Observed result |
+| --- | --- |
+| `TZ=America/Los_Angeles node --test web/tests/leave-display.test.ts` | Before implementation, the test run failed because the helper module did not exist. After implementation, both tests passed, covering single-day and ranged dates, and upcoming approved leave at the La Paz midnight boundary. Node emitted a module-type warning for the TypeScript test file. |
+| `npm run build -- --configuration production` from `web/` | Angular production build passed. |
+| Both API hosts, production bundle, and headless Opera | At 390px and 1440px the dashboard fit without horizontal scrolling and the panels arranged as intended. The workflow verified a visible Tab focus indicator, required fields, reason counting and reset, request creation, overlap feedback, request detail navigation, and manager approval. Approval changed the employee balance from 19 to 17 and surfaced the two-day request as the next approved leave. No uncaught page exceptions were observed. Desktop and mobile captures were inspected. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.
+
+## Employee request detail redesign · December 3, 2026
+
+The user approved implementing Employee request detail on `ui-redesign`. Codex adapted the Stitch desktop, mobile, edit, and withdrawal frames for FR-04, FR-05, and FR-09. The detail screen reuses the My leave date formatter, status badge, layout, and form fields. Both employee pages now share the same header component. The detail view keeps the saved request visible during editing and confirmation. It shows action feedback and the reload control beside the draft. Finalized requests render as details only.
+
+The existing validators, route guards, API payloads, request versions, and ownership checks continue to handle the workflow. The browser test used isolated loopback hosts and temporary SQLite data with synthetic accounts.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Failed as expected because the redesigned detail page heading was absent. |
+| `npm run build -- --configuration production` from `web/` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed. Node emitted the existing module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | At 390px and 1440px, the redesigned screen fit without horizontal scrolling. Checked navigation from My leave, prefilled fields and reason count, validation, successful save, withdrawal cancellation and confirmation, unchanged leave balance after withdrawal, finalized read-only view, and signed-out redirect. A separate API session updated the request while the editor was open. The browser preserved the stale draft, disabled saving, and displayed the latest request after reload. A 500-character unbroken reason fit the mobile layout. No uncaught page exceptions were observed. Reviewed captures of both viewports and both inline action states. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.
+
+## Manager review list redesign · December 3, 2026
+
+The user approved implementing the manager review list on `ui-redesign` for FR-06 and FR-09. Codex adapted the Stitch desktop and phone designs to one Angular table that stacks its cells on narrow screens. It reuses the employee pages’ shell, date formatter, and status badge. The pending and total counts come from the loaded request list. Each request has one keyboard-accessible link with the employee, date, and status in its accessible name. Desktop column headings remain available to assistive technology on mobile. The list uses the existing API order, with pending requests first, and retains loading, empty, and error states.
+
+Manager authorization and decision handling continue through the existing guard and APIs. The redesigned list is read-only and opens the existing request detail. Browser verification used isolated loopback hosts and temporary SQLite data.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Failed as expected because the redesigned manager list heading was absent. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Verified the table at 1440px and stacked rows at 390px without horizontal scrolling. Checked readable dates, pending-first order, Enter-key and whole-row navigation, and signed-out redirect. Approving a request through the existing detail screen reduced pending from two to one and kept the total at four on return. Reviewed both viewport captures. No uncaught page exceptions were observed. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.
+
+## Manager request detail redesign · December 3, 2026
+
+The user approved implementing Manager request detail on `ui-redesign` for FR-06, FR-07, and FR-09. Codex adapted the desktop, mobile, approval, and rejection Stitch frames. The screen reuses the shared shell, date formatter, status badges, and action styles. The confirmation copy uses the request's business-day count and employee name. The existing component sends the request version, preserves UTC review timestamps, and handles stale decisions through the reload action.
+
+The browser checks used both API hosts, a fresh temporary SQLite database, and synthetic accounts. After an employee updated the pending request through a second session, the stale approval showed the reload action and left the balance at 19 days. Reload showed the revised request. A fresh approval deducted one day. Rejection left the second employee's balance at 20 days. The employee's direct approval attempt returned 403.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | After updating the harness row selector for the redesigned list, the check reached the existing detail page and failed on the absent redesigned heading. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Verified desktop at 1440px and mobile at 390px without horizontal scrolling. Checked both inline confirmations, cancellation, conflict reload, balance outcomes, read-only finalized requests with UTC review timestamps, and signed-out redirect. Inspected all four visual captures. One interim assertion matched the timestamp label's source casing instead of its uppercase rendering. The corrected run passed with no uncaught page exceptions. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.
+
+## Profile redesign · December 3, 2026
+
+The user approved implementing the Stitch Profile design on `ui-redesign` for FR-08 and FR-09. Codex adapted the mobile and desktop references into one Angular template that reuses the shared header, layout, cards, and action styles. Profile displays the name, email, and role from the existing endpoint. It shows the navigation action for the authenticated role and keeps Sign out available while the account loads or reports an error. The existing authentication service, route guards, and sign-out handler manage the session and access behavior.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Reached Profile after sign-in and failed as expected because the redesigned heading was absent. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Checked employee and manager Profile at 390px and 1440px without horizontal scrolling. Verified the account fields, role-specific navigation, keyboard activation, and sign-out for both roles. Direct signed-out access and browser Back after sign-out returned to Sign in. Inspected all four viewport captures. No uncaught page exceptions were observed. The check used synthetic accounts and temporary SQLite data. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.
+
+## Sign in redesign · December 3, 2026
+
+The user approved implementing the Stitch Sign in design on `ui-redesign` for FR-01, FR-08, and FR-09. Codex adapted one responsive Angular template using the shared Leave Management header, light card, input styles, and primary button. The form keeps its existing reactive bindings, labels, autofill attributes, field validation, error messages, and redirect to Profile. The existing submitting signal now also changes the button label to “Signing in…”. The registration link still opens the existing registration route.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Failed as expected because the redesigned Sign in heading was absent. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing date-display tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Verified layout at 390px and 1440px, keyboard focus, input labels and autofill attributes, required and malformed input feedback before any login request, invalid-credential feedback from the real API, disabled submit during a delayed request, recovery from a browser-blocked login request, Profile redirects for both roles, and navigation to and from registration. Inspected both viewport captures. No uncaught page exceptions were observed. The check used synthetic accounts and temporary SQLite data. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+Human implementation review is pending. No commit was created.
+
+## Create an employee account redesign · December 3, 2026
+
+The user approved implementing the final Stitch screen on `ui-redesign` for FR-01, FR-08, and FR-09. Codex adapted one responsive registration template. Registration and Sign in now share the centered authentication card and secondary link styles. The new view preserves the existing field names, required and length checks, autofill attributes, password guidance, API error messages, and redirect to Sign in. The existing submitting signal displays “Creating account…” during a request. The backend still assigns the Employee role and initial 20-day allowance under BR-01 and BR-02.
+
+| Check | Observed result |
+| --- | --- |
+| Isolated Opera workflow against the baseline | Reached registration from Sign in and failed as expected because the redesigned heading was absent. |
+| `npm run build --prefix web -- --configuration production` | Angular production build passed. |
+| `node --test web/tests/leave-display.test.ts` | Both existing frontend tests passed with the existing Node module-type warning. |
+| Both API hosts, Angular production bundle, and headless Opera | Verified registration at 390px and 1440px without horizontal scrolling. Checked labels, autofill attributes, keyboard focus, blank and short-password validation, server rejection of a weak password and a duplicate email, disabled submit during a delayed request, and recovery from a browser-blocked request. A new account returned to Sign in, landed on the Employee profile after login, and showed an empty leave list with 20 business days remaining. Reran the existing Sign in browser checks after sharing the layout styles. Inspected both registration viewport captures. No uncaught page exceptions were observed. The checks used synthetic accounts and temporary SQLite data. |
+| `dotnet test --no-build -m:1` | All 72 existing xUnit cases passed with zero skips. |
+| `git diff --check` | Whitespace checks passed. |
+
+All seven approved screen designs are implemented on the branch. Human review of this slice is pending. No commit was created.
